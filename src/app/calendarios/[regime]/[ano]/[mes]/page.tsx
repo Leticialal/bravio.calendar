@@ -5,7 +5,7 @@ import { MonthCalendarCard } from "@/components/calendar/MonthCalendarCard";
 import { EmptyState, LoadingBlock, UnavailableState } from "@/components/public/States";
 import { PageShell } from "@/components/site/SiteChrome";
 import { getCalendar, getPublishedPeriods, getRegimes } from "@/lib/data";
-import { monthHref, parseIntIn, pdfHref, periodLabel, yearHref } from "@/lib/routes";
+import { jpgHref, monthHref, parseIntIn, pdfHref, periodLabel, yearHref } from "@/lib/routes";
 
 type Params = PageProps<"/calendarios/[regime]/[ano]/[mes]">["params"];
 
@@ -57,7 +57,7 @@ async function MonthContent({ params }: { params: Params }) {
           <span className="min-w-36 text-center text-sm font-semibold">{periodLabel(year, month)}</span>
           <NavArrow href={next && monthHref(regime.slug, next.year, next.month)} label="Próximo mês" dir="›" />
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link
             href={yearHref(regime.slug, year)}
             className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-sm font-semibold transition hover:border-white/40"
@@ -70,6 +70,14 @@ async function MonthContent({ params }: { params: Params }) {
               className="inline-flex min-h-11 items-center rounded-full bg-white px-4 text-sm font-semibold text-bravio-night"
             >
               Baixar PDF
+            </a>
+          )}
+          {calendar?.hasImage && (
+            <a
+              href={jpgHref(regime.slug, year, month)}
+              className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-sm font-semibold transition hover:border-white/40"
+            >
+              Baixar JPG
             </a>
           )}
         </div>

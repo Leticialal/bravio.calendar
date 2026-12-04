@@ -6,7 +6,7 @@ import { EmptyState, LoadingBlock, UnavailableState } from "@/components/public/
 import { YearGrid } from "@/components/public/YearGrid";
 import { PageShell } from "@/components/site/SiteChrome";
 import { getCalendar, getPublishedPeriods, getRegimes, getYear } from "@/lib/data";
-import { formatDateBR, monthHref, parseIntIn, pdfHref, periodLabel, todayInBrazil, yearHref } from "@/lib/routes";
+import { formatDateBR, jpgHref, monthHref, parseIntIn, pdfHref, periodLabel, todayInBrazil, yearHref } from "@/lib/routes";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -116,6 +116,7 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/">["sea
             viewHref={monthHref(regime.slug, year, month)}
             viewLabel="Visualizar calendário"
             pdfHref={calendar.hasFile ? pdfHref(regime.slug, year, month) : undefined}
+            jpgHref={calendar.hasImage ? jpgHref(regime.slug, year, month) : undefined}
           />
           <section className="mt-10">
             <MonthCalendarCard calendar={calendar} className="animate-fade-up" />

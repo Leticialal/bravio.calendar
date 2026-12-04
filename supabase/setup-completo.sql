@@ -439,3 +439,6 @@ grant execute on function replace_obligations(uuid, jsonb) to authenticated;
 create policy "equipe registra auditoria" on audit_log
   for insert to authenticated
   with check (is_staff() and actor = auth.uid());
+
+-- Versão JPG comprimida do calendário (para "Baixar JPG", prévias e e-mails)
+alter table calendar_versions add column if not exists image_path text;

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requireStaff } from "@/lib/auth";
 import { monthName } from "@/lib/calendar";
 import { CALENDARS_TAG } from "@/lib/data";
-import { imageToPdf, MAX_FILE_BYTES, sha256, sniff } from "@/lib/files";
+import { compressImage, jpegToPdf, MAX_FILE_BYTES, sha256, sniff } from "@/lib/files";
 
 const ObligationSchema = z.object({
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida."),
@@ -96,14 +96,26 @@ export async function saveCalendar(input: SaveInput): Promise<SaveResult> {
     const kind = sniff(bytes);
     if (!kind) return { ok: false, error: "Formato não aceito. Envie um PDF, PNG ou JPG." };
 
-    let pdfPath: string | null = kind.ext === "pdf" ? d.upload.path : null;
-    if (!pdfPath) {
-      const pdf = await imageToPdf(bytes, kind, `Calendário Fiscal ${regime.name} — ${monthName(d.month)} ${d.year}`);
-      pdfPath = d.upload.path.replace(/\.[a-z]+$/, "") + "-download.pdf";
-      const { error: upErr } = await supabase.storage
-        .from("calendars")
-        .upload(pdfPath, pdf, { contentType: "application/pdf", upsert: false });
-      if (upErr) return { ok: false, error: "Não foi possível gerar o PDF a partir da imagem." };
+    // Imagem → JPG comprimido + PDF leve gerado a partir dele. PDF enviado → usado como está.
+    const base = d.upload.path.replace(/\.[a-z]+$/, "");
+    const title = `Calendário Fiscal ${regime.name} — ${monthName(d.month)} ${d.year}`;
+    let pdfPath: string = d.upload.path;
+    let imagePath: string | null = null;
+    if (kind.ext !== "pdf") {
+      try {
+        const jpeg = await compressImage(bytes);
+        const pdf = await jpegToPdf(jpeg, title);
+        imagePath = `${base}-download.jpg`;
+        pdfPath = `${base}-download.pdf`;
+        const store = supabase.storage.from("calendars");
+        const [a, b] = await Promise.all([
+          store.upload(imagePath, jpeg, { contentType: "image/jpeg", upsert: false }),
+          store.upload(pdfPath, pdf, { contentType: "application/pdf", upsert: false }),
+        ]);
+        if (a.error || b.error) throw new Error("upload");
+      } catch {
+        return { ok: false, error: "Não foi possível processar a imagem. Tente novamente ou envie em outro formato." };
+      }
     }
 
     const { data: last } = await supabase
@@ -122,7 +134,8 @@ export async function saveCalendar(input: SaveInput): Promise<SaveResult> {
         file_path: d.upload.path,
         mime_type: kind.mime,
         pdf_path: pdfPath,
-        preview_path: kind.ext === "pdf" ? null : d.upload.path,
+        preview_path: imagePath,
+        image_path: imagePath,
         size_bytes: bytes.byteLength,
         sha256: sha256(bytes),
         original_name: d.upload.originalName,

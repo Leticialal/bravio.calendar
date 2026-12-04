@@ -15,6 +15,8 @@ export type PublishedCalendar = CalendarData & {
   description: string | null;
   updatedAt: string;
   hasFile: boolean;
+  /** Há versão JPG para download (calendários enviados como imagem). */
+  hasImage: boolean;
 };
 
 export type Period = { year: number; month: number };
@@ -35,12 +37,13 @@ type Row = {
   description: string | null;
   updated_at: string;
   current_version_id: string | null;
+  current: { image_path: string | null } | null;
   tax_regimes: { slug: string; name: string; card_title: string };
   calendar_obligations: { due_date: string; name: string; description: string | null; sort_order: number }[];
 };
 
 const SELECT =
-  "id, year, month, title, description, updated_at, current_version_id, tax_regimes!inner(slug, name, card_title), calendar_obligations(due_date, name, description, sort_order)";
+  "id, year, month, title, description, updated_at, current_version_id, current:calendar_versions!calendars_current_version_fk(image_path), tax_regimes!inner(slug, name, card_title), calendar_obligations(due_date, name, description, sort_order)";
 
 function toCalendar(r: Row): PublishedCalendar {
   const obligations: Obligation[] = [...r.calendar_obligations]
@@ -57,6 +60,7 @@ function toCalendar(r: Row): PublishedCalendar {
     description: r.description,
     updatedAt: r.updated_at,
     hasFile: Boolean(r.current_version_id),
+    hasImage: Boolean(r.current?.image_path),
     obligations,
   };
 }

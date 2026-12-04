@@ -8,6 +8,9 @@ export const yearHref = (regime: string, year: number) => `/calendarios/${regime
 export const pdfHref = (regime: string, year: number, month: number) =>
   `${monthHref(regime, year, month)}/pdf`;
 
+export const jpgHref = (regime: string, year: number, month: number) =>
+  `${monthHref(regime, year, month)}/jpg`;
+
 /** Hoje no fuso de São Paulo (o servidor da Vercel roda em UTC). */
 export function todayInBrazil() {
   const parts = new Intl.DateTimeFormat("en-CA", {
