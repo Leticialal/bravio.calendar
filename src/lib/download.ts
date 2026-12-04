@@ -11,6 +11,7 @@ import { serviceClient } from "./supabase/public";
 export async function downloadCalendar(
   params: { regime: string; ano: string; mes: string },
   format: "pdf" | "jpg",
+  inline = false,
 ) {
   const year = parseIntIn(params.ano, 2000, 2100);
   const month = parseIntIn(params.mes, 1, 12);
@@ -32,7 +33,7 @@ export async function downloadCalendar(
   const fileName = `Calendario Fiscal ${calendar.regimeName} ${monthName(month)} ${year}.${format}`;
   const { data: signed, error } = await admin.storage
     .from("calendars")
-    .createSignedUrl(path, 60, { download: fileName });
+    .createSignedUrl(path, inline ? 3600 : 60, inline ? undefined : { download: fileName });
   if (error || !signed) return new Response("Arquivo não disponível", { status: 404 });
 
   return Response.redirect(signed.signedUrl, 302);

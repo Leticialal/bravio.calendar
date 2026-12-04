@@ -1,5 +1,6 @@
 import { downloadCalendar } from "@/lib/download";
 
-export async function GET(_req: Request, ctx: RouteContext<"/calendarios/[regime]/[ano]/[mes]/jpg">) {
-  return downloadCalendar(await ctx.params, "jpg");
+export async function GET(req: Request, ctx: RouteContext<"/calendarios/[regime]/[ano]/[mes]/jpg">) {
+  // ?inline=1 → mostra a imagem (usado no e-mail) em vez de baixar
+  return downloadCalendar(await ctx.params, "jpg", new URL(req.url).searchParams.has("inline"));
 }

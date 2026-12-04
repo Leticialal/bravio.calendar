@@ -7,7 +7,7 @@ const ITEMS = [
   { href: "/admin", label: "Dashboard", exact: true },
   { href: "/admin/calendarios", label: "Calendários" },
   { href: "/admin/clientes", label: "Clientes" },
-  { href: "/admin/automacao", label: "Automação", soon: true },
+  { href: "/admin/automacao", label: "Automação" },
   { href: "/admin/configuracoes", label: "Configurações", soon: true },
 ];
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ButtonLink, PageHeader, Panel } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/auth";
-import { ACTION_LABELS, adminCalendars, adminRegimes } from "@/lib/admin-data";
+import { ACTION_LABELS, adminCalendars, adminRegimes, CAMPAIGN_STATUS, dateTimeBR } from "@/lib/admin-data";
 import { formatDayMonth, monthName } from "@/lib/calendar";
 import { todayInBrazil } from "@/lib/routes";
 
@@ -13,7 +13,7 @@ export default async function DashboardPage() {
   const todayIso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
   const next = today.month === 12 ? { year: today.year + 1, month: 1 } : { year: today.year, month: today.month + 1 };
 
-  const [regimes, calendars, { data: upcoming }, { data: recent }, { count: clients }] = await Promise.all([
+  const [regimes, calendars, { data: upcoming }, { data: recent }, { count: clients }, { data: campaigns }] = await Promise.all([
     adminRegimes(supabase),
     adminCalendars(supabase),
     supabase
@@ -25,6 +25,7 @@ export default async function DashboardPage() {
       .limit(8),
     supabase.from("audit_log").select("id, action, entity_id, created_at").eq("entity", "calendar").order("created_at", { ascending: false }).limit(6),
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("status", "active"),
+    supabase.from("campaigns").select("id, name, status, scheduled_for, created_at, sent_count, total_recipients").order("created_at", { ascending: false }).limit(5),
   ]);
 
   const published = calendars.filter((c) => c.status === "published").length;
@@ -128,10 +129,28 @@ export default async function DashboardPage() {
         </Panel>
 
         <Panel>
-          <h2 className="mb-2 text-lg font-semibold">Envios para clientes</h2>
-          <p className="text-sm text-white/60">
-            Campanhas de e-mail, agendamentos e histórico de envios entram na Etapa 4. Os calendários publicados aqui já ficam prontos para isso.
-          </p>
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">Últimos envios</h2>
+            <Link href="/admin/automacao" className="text-sm font-semibold text-bravio-lilac">Ver todos</Link>
+          </div>
+          {campaigns?.length ? (
+            <ul className="space-y-2 text-sm">
+              {campaigns.map((c) => {
+                const st = CAMPAIGN_STATUS[c.status] ?? CAMPAIGN_STATUS.draft;
+                return (
+                  <li key={c.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <Link href={`/admin/automacao/${c.id}`} className="hover:text-bravio-lilac">{c.name}</Link>
+                    <span className="flex items-center gap-2">
+                      <span className="text-xs text-bravio-gray">{c.sent_count}/{c.total_recipients} · {dateTimeBR(c.scheduled_for ?? c.created_at)}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-xs ${st.cls}`}>{st.label}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-sm text-white/60">Nenhum envio ainda. <Link href="/admin/automacao/nova" className="font-semibold text-bravio-lilac">Faça um envio de teste</Link>.</p>
+          )}
         </Panel>
       </div>
     </>

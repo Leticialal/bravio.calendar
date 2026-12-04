@@ -1,10 +1,13 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { requireStaff } from "@/lib/auth";
 import { monthName } from "@/lib/calendar";
+import { autoCampaignOnPublish } from "@/lib/campaigns";
 import { CALENDARS_TAG } from "@/lib/data";
+import { runDispatch } from "@/lib/email/dispatch";
 import { compressImage, jpegToPdf, MAX_FILE_BYTES, sha256, sniff } from "@/lib/files";
 
 const ObligationSchema = z.object({
@@ -178,6 +181,7 @@ export async function saveCalendar(input: SaveInput): Promise<SaveResult> {
     obligations: d.obligations.length,
   });
   updateTag(CALENDARS_TAG);
+  if (d.publish) await scheduleAutoSend(supabase, calendarId, staff.id);
   return { ok: true, id: calendarId, published };
 }
 
@@ -210,6 +214,7 @@ export async function setCalendarStatus(id: string, publish: boolean): Promise<{
 
   await audit(supabase, staff.id, id, publish ? "published" : "unpublished", {});
   updateTag(CALENDARS_TAG);
+  if (publish) await scheduleAutoSend(supabase, id, staff.id);
   return { ok: true };
 }
 
@@ -221,4 +226,10 @@ async function audit(
   data: Record<string, unknown>,
 ) {
   await supabase.from("audit_log").insert({ entity: "calendar", entity_id: calendarId, action, actor, data });
+}
+
+/** Envio automático ao publicar (conforme Automação → Configuração). Nunca duplica a campanha principal. */
+async function scheduleAutoSend(supabase: Awaited<ReturnType<typeof requireStaff>>["supabase"], calendarId: string, userId: string) {
+  const res = await autoCampaignOnPublish(supabase, calendarId, userId);
+  if (res?.ok && res.dueNow) after(() => runDispatch(50_000).then(() => undefined));
 }

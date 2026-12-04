@@ -72,6 +72,11 @@ export default async function EditarCalendarioPage({ params, searchParams }: Pag
                 Ver na área pública ↗
               </Link>
             )}
+            {cal.status === "published" && (
+              <Link href={`/admin/automacao/nova?calendario=${cal.id}`} className="flex min-h-11 items-center rounded-full border border-white/15 px-5 text-sm font-semibold hover:border-white/40">
+                Enviar para clientes
+              </Link>
+            )}
             <StatusToggle id={cal.id} published={cal.status === "published"} />
           </div>
         }
