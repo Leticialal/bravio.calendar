@@ -4,7 +4,7 @@ import { CalendarForm } from "@/components/admin/CalendarForm";
 import { StatusToggle } from "@/components/admin/StatusToggle";
 import { Notice, PageHeader, Panel, StatusBadge } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/auth";
-import { ACTION_LABELS, adminRegimes } from "@/lib/admin-data";
+import { ACTION_LABELS, adminRegimes, knownObligationNames } from "@/lib/admin-data";
 import { monthName } from "@/lib/calendar";
 import { monthHref } from "@/lib/routes";
 
@@ -41,6 +41,7 @@ export default async function EditarCalendarioPage({ params, searchParams }: Pag
       .limit(30),
   ]);
 
+  const knownNames = await knownObligationNames(supabase);
   const current = versions?.find((v) => v.id === cal.current_version_id) ?? null;
   let currentUrl: string | null = null;
   if (current) {
@@ -80,6 +81,7 @@ export default async function EditarCalendarioPage({ params, searchParams }: Pag
       {sp.ok === "salvo" && <Notice>Alterações salvas.</Notice>}
 
       <CalendarForm
+        knownNames={knownNames}
         regimes={regimes}
         periods={[]}
         years={[cal.year]}

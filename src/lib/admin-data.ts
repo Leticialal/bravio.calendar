@@ -57,3 +57,9 @@ export const ACTION_LABELS: Record<string, string> = {
   file_uploaded: "Arquivo enviado",
   file_replaced: "Arquivo substituído",
 };
+
+/** Nomes de obrigações já cadastrados (para corrigir a leitura automática). */
+export async function knownObligationNames(db: SupabaseClient): Promise<string[]> {
+  const { data } = await db.from("calendar_obligations").select("name").order("created_at", { ascending: false }).limit(1000);
+  return [...new Set((data ?? []).map((o) => String(o.name).toUpperCase()))];
+}

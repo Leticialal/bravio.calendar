@@ -7,6 +7,7 @@ import { MonthCalendarCard } from "@/components/calendar/MonthCalendarCard";
 import { MONTHS_PT } from "@/lib/calendar";
 import { browserClient } from "@/lib/supabase/browser";
 import { saveCalendar } from "@/app/admin/(painel)/calendarios/actions";
+import { ObligationAutofill } from "./ObligationAutofill";
 
 type Regime = { id: number; slug: string; name: string; cardTitle: string };
 type Period = { id: string; regimeId: number; year: number; month: number };
@@ -30,6 +31,8 @@ type Props = {
   years: number[];
   defaults: { year: number; month: number };
   initial?: CalendarFormInitial;
+  /** Nomes de obrigações já usados (ajudam a corrigir a leitura automática). */
+  knownNames?: string[];
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -38,7 +41,7 @@ const MAX = 20 * 1024 * 1024;
 let seq = 0;
 const newRow = (dueDate = "", name = ""): Row => ({ key: `r${++seq}`, dueDate, name });
 
-export function CalendarForm({ regimes, periods, years, defaults, initial }: Props) {
+export function CalendarForm({ regimes, periods, years, defaults, initial, knownNames = [] }: Props) {
   const router = useRouter();
   const ids = useId();
   const editing = Boolean(initial);
@@ -253,7 +256,23 @@ export function CalendarForm({ regimes, periods, years, defaults, initial }: Pro
         </Step>
 
         <Step n={3} title="Vencimentos do mês">
-          <p className="mb-3 text-sm text-white/60">Copie as datas e obrigações do arquivo oficial. Só esses dias recebem o círculo roxo.</p>
+          <ObligationAutofill
+            year={year}
+            month={month}
+            knownNames={knownNames}
+            file={file}
+            currentFileUrl={initial?.currentFile?.url ?? null}
+            hasRows={filled.length > 0}
+            onApply={(items, how) => {
+              const add = items.map((i) => newRow(i.dueDate, i.name));
+              setRows((rs) => {
+                const keep = how === "append" ? rs.filter((r) => r.dueDate || r.name.trim()) : [];
+                const merged = [...keep, ...add].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+                return merged.length ? merged : [newRow()];
+              });
+            }}
+          />
+          <p className="mb-3 text-sm text-white/60">Confira as datas e obrigações com o arquivo oficial. Só esses dias recebem o círculo roxo.</p>
           <ul className="space-y-2">
             {rows.map((r, i) => (
               <li key={r.key} className="grid grid-cols-[9.5rem_minmax(0,1fr)_2.75rem] gap-2">
