@@ -53,7 +53,7 @@ export default async function DashboardPage() {
         <Stat label="Calendários publicados" value={published} href="/admin/calendarios?status=published" />
         <Stat label="Aguardando atualização" value={waiting.length} tone={waiting.length ? "warn" : "ok"} />
         <Stat label="Rascunhos e despublicados" value={drafts} href="/admin/calendarios?status=draft" />
-        <Stat label="Clientes ativos" value={clients ?? 0} note="Cadastro na Etapa 3" />
+        <Stat label="Clientes ativos" value={clients ?? 0} href="/admin/clientes" />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
