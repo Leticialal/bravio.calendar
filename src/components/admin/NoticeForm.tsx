@@ -191,10 +191,23 @@ export function NoticeForm({
             )}
             <span>
               <span className="block font-medium">{file ? file.name : "Arte do aviso (opcional)"}</span>
-              <span className="block text-xs text-bravio-gray">PNG ou JPG. Sem arte, usamos a imagem padrão da Bravio.</span>
+              <span className="block text-xs text-bravio-gray">{file ? "Clique para trocar a arte." : "PNG ou JPG. Sem arte, usamos a imagem padrão da Bravio."}</span>
             </span>
-            <input type="file" accept="image/png,image/jpeg" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+            <input type="file" accept="image/png,image/jpeg" className="sr-only" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
+          {file && (
+            <button
+              type="button"
+              onClick={() => {
+                if (fileUrl) URL.revokeObjectURL(fileUrl);
+                setFile(null);
+                setFileUrl(null);
+              }}
+              className="min-h-10 text-sm font-semibold text-bravio-lilac hover:underline"
+            >
+              Remover arte (usar a imagem padrão da Bravio)
+            </button>
+          )}
         </fieldset>
 
         <fieldset>
