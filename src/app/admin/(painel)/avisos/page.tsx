@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DeleteButton } from "@/components/admin/DeleteButton";
 import { ButtonLink, PageHeader, Panel } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/auth";
 import { CAMPAIGN_STATUS, dateTimeBR } from "@/lib/admin-data";
@@ -48,7 +49,10 @@ export default async function AvisosPage() {
                 <Link href={`/admin/avisos/${n.id}`} className="font-medium hover:text-bravio-lilac">
                   {n.title} {n.due_date && <span className="text-white/60">· vence {n.due_date.split("-").reverse().join("/")}</span>}
                 </Link>
-                <span className="text-bravio-gray">{dateTimeBR(n.send_at)} · {ch(n.channels, n.manual_whatsapp)} · {who(n)}</span>
+                <span className="flex items-center gap-2 text-bravio-gray">
+                  {dateTimeBR(n.send_at)} · {ch(n.channels, n.manual_whatsapp)} · {who(n)}
+                  <DeleteButton kind="notice" id={n.id} name={n.title} />
+                </span>
               </li>
             ))}
           </ul>
@@ -71,6 +75,7 @@ export default async function AvisosPage() {
                   <th className="pb-2 text-right font-medium">Enviados</th>
                   <th className="pb-2 text-right font-medium">Falhas</th>
                   <th className="pb-2 font-medium">Status</th>
+                  <th className="pb-2"><span className="sr-only">Excluir</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -85,6 +90,7 @@ export default async function AvisosPage() {
                       <td className="py-3 pr-3 text-right tabular-nums">{n.sent_count}/{n.total_recipients}</td>
                       <td className={`py-3 pr-3 text-right tabular-nums ${n.failed_count ? "text-red-300" : ""}`}>{n.failed_count}</td>
                       <td className="py-3"><span className={`rounded-full px-2.5 py-1 text-xs ${st.cls}`}>{st.label}</span></td>
+                      <td className="py-1 text-right">{n.status !== "processing" && <DeleteButton kind="notice" id={n.id} name={n.title} />}</td>
                     </tr>
                   );
                 })}

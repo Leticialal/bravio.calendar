@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DeleteButton } from "@/components/admin/DeleteButton";
 import { NoticeActions } from "@/components/admin/NoticeActions";
 import { NoticeManualList } from "@/components/admin/NoticeManualList";
 import { Notice, PageHeader, Panel } from "@/components/admin/ui";
@@ -59,7 +60,10 @@ export default async function AvisoPage({ params, searchParams }: PageProps<"/ad
         ].filter(Boolean).join(" · ")}
         action={
           <div className="flex flex-col items-end gap-3">
-            <span className={`rounded-full px-3 py-1 text-sm ${st.cls}`}>{st.label}</span>
+            <span className="flex items-center gap-2">
+              <span className={`rounded-full px-3 py-1 text-sm ${st.cls}`}>{st.label}</span>
+              {n.status !== "processing" && <DeleteButton kind="notice" id={n.id} name={n.title} redirectTo="/admin/avisos" />}
+            </span>
             {canManual && !showManual && n.status !== "cancelled" && (
               <Link href={`/admin/avisos/${n.id}/whatsapp`} className="inline-flex min-h-11 items-center rounded-full bg-[#25D366] px-5 text-sm font-semibold text-[#0b2e1a]">
                 Enviar pelo WhatsApp (manual)

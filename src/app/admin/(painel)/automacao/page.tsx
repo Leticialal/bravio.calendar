@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DeleteButton } from "@/components/admin/DeleteButton";
 import { AutomationSettingsForm } from "@/components/admin/AutomationSettingsForm";
 import { ButtonLink, PageHeader, Panel } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/auth";
@@ -45,7 +46,10 @@ export default async function AutomacaoPage() {
               {upcoming.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/[0.03] px-4 py-3">
                   <Link href={`/admin/automacao/${c.id}`} className="font-medium hover:text-bravio-lilac">{c.name}</Link>
-                  <span className="text-bravio-gray">{c.scheduled_for ? dateTimeBR(c.scheduled_for) : "—"}</span>
+                  <span className="flex items-center gap-2 text-bravio-gray">
+                    {c.scheduled_for ? dateTimeBR(c.scheduled_for) : "—"}
+                    <DeleteButton kind="campaign" id={c.id} name={c.name} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -79,6 +83,7 @@ export default async function AutomacaoPage() {
                   <th className="pb-2 text-right font-medium">Enviados</th>
                   <th className="pb-2 text-right font-medium">Falhas</th>
                   <th className="pb-2 font-medium">Status</th>
+                  <th className="pb-2"><span className="sr-only">Excluir</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -95,6 +100,7 @@ export default async function AutomacaoPage() {
                       <td className="py-3 pr-3 text-right tabular-nums">{c.sent_count}</td>
                       <td className={`py-3 pr-3 text-right tabular-nums ${c.failed_count ? "text-red-300" : ""}`}>{c.failed_count}</td>
                       <td className="py-3"><span className={`rounded-full px-2.5 py-1 text-xs ${st.cls}`}>{st.label}</span></td>
+                      <td className="py-1 text-right">{c.status !== "processing" && <DeleteButton kind="campaign" id={c.id} name={c.name} />}</td>
                     </tr>
                   );
                 })}

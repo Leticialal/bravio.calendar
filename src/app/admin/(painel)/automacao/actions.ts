@@ -137,3 +137,18 @@ export async function processNow(): Promise<{ ok: boolean; message: string }> {
   if (r.error) return { ok: false, message: r.error };
   return { ok: true, message: `${r.sent} enviados, ${r.retried} para nova tentativa, ${r.failed} com falha.` };
 }
+
+/** Exclui um envio do histórico (não pode estar saindo agora). */
+export async function deleteCampaign(id: string): Promise<{ ok: boolean; error?: string }> {
+  const { staff } = await requireStaff();
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Envio inválido." };
+  const db = serviceClient();
+  if (!db) return { ok: false, error: "Configuração do servidor incompleta." };
+  const { data: c } = await db.from("campaigns").select("status, name").eq("id", id).maybeSingle();
+  if (!c) return { ok: false, error: "Envio não encontrado." };
+  if (c.status === "processing") return { ok: false, error: "Este envio está saindo agora. Espere terminar para excluir." };
+  const { error } = await db.from("campaigns").delete().eq("id", id).neq("status", "processing");
+  if (error) return { ok: false, error: "Não foi possível excluir." };
+  await db.from("audit_log").insert({ entity: "campaign", entity_id: id, action: "deleted", actor: staff.id, data: { name: c.name } });
+  return { ok: true };
+}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CampaignActions } from "@/components/admin/CampaignActions";
+import { DeleteButton } from "@/components/admin/DeleteButton";
 import { Notice, PageHeader, Panel } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/auth";
 import { CAMPAIGN_STATUS, dateTimeBR, DELIVERY_STATUS, MODE_LABEL } from "@/lib/admin-data";
@@ -52,7 +53,10 @@ export default async function CampanhaPage({ params, searchParams }: PageProps<"
         ].filter(Boolean).join(" · ")}
         action={
           <div className="flex flex-col items-end gap-3">
-            <span className={`rounded-full px-3 py-1 text-sm ${st.cls}`}>{st.label}</span>
+            <span className="flex items-center gap-2">
+              <span className={`rounded-full px-3 py-1 text-sm ${st.cls}`}>{st.label}</span>
+              {c.status !== "processing" && <DeleteButton kind="campaign" id={c.id} name={c.name} redirectTo="/admin/automacao" />}
+            </span>
             <CampaignActions id={c.id} status={c.status} failed={n(["failed"])} />
           </div>
         }

@@ -217,3 +217,19 @@ export async function saveWhatsApp(input: z.input<typeof WaSchema>): Promise<Res
   await supabase.from("audit_log").insert({ entity: "settings", action: "whatsapp_updated", actor: staff.id, data: { enabled: d.enabled, display: d.displayNumber } });
   return { ok: true };
 }
+
+/** Exclui um aviso, com destinatários, envios, marcações do WhatsApp manual, lembrete e arte. */
+export async function deleteNotice(id: string): Promise<Result> {
+  const { staff } = await requireStaff();
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Aviso inválido." };
+  const db = serviceClient();
+  if (!db) return { ok: false, error: "Configuração do servidor incompleta." };
+  const { data: n } = await db.from("notices").select("status, title, image_path").eq("id", id).maybeSingle();
+  if (!n) return { ok: false, error: "Aviso não encontrado." };
+  if (n.status === "processing") return { ok: false, error: "Este aviso está saindo agora. Espere terminar para excluir." };
+  const { error } = await db.from("notices").delete().eq("id", id).neq("status", "processing");
+  if (error) return { ok: false, error: "Não foi possível excluir." };
+  if (n.image_path) await db.storage.from("calendars").remove([n.image_path]);
+  await db.from("audit_log").insert({ entity: "notice", entity_id: id, action: "deleted", actor: staff.id, data: { title: n.title } });
+  return { ok: true };
+}
