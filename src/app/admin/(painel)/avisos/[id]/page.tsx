@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { NoticeActions } from "@/components/admin/NoticeActions";
+import { NoticeManualList } from "@/components/admin/NoticeManualList";
 import { Notice, PageHeader, Panel } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/auth";
 import { CAMPAIGN_STATUS, dateTimeBR, DELIVERY_STATUS } from "@/lib/admin-data";
@@ -16,7 +17,7 @@ export default async function AvisoPage({ params, searchParams }: PageProps<"/ad
   const [{ data: n }, { data: deliveries }] = await Promise.all([
     supabase
       .from("notices")
-      .select("id, title, message, due_date, send_at, channels, manual_whatsapp, audience, test_whatsapps, status, image_path, tax_regimes(name), client_lists(name), notice_targets(count)")
+      .select("id, title, message, due_date, send_at, channels, manual_whatsapp, audience, test_whatsapps, regime_id, list_id, status, image_path, tax_regimes(name), client_lists(name), notice_targets(count)")
       .eq("id", id)
       .maybeSingle(),
     supabase
@@ -30,6 +31,8 @@ export default async function AvisoPage({ params, searchParams }: PageProps<"/ad
   if (!n) notFound();
   const reminder = n.manual_whatsapp ? await pendingReminder(supabase, "notice", n.id) : null;
   const canManual = n.audience !== "test" || (n.test_whatsapps ?? []).length > 0;
+  const showManual = n.manual_whatsapp && canManual && n.status !== "cancelled";
+  const hasAuto = n.channels.length > 0;
 
   const rows = deliveries ?? [];
   const count = (s: string[], ch?: string) => rows.filter((d) => s.includes(d.status) && (!ch || d.channel === ch)).length;
@@ -57,7 +60,7 @@ export default async function AvisoPage({ params, searchParams }: PageProps<"/ad
         action={
           <div className="flex flex-col items-end gap-3">
             <span className={`rounded-full px-3 py-1 text-sm ${st.cls}`}>{st.label}</span>
-            {canManual && (
+            {canManual && !showManual && n.status !== "cancelled" && (
               <Link href={`/admin/avisos/${n.id}/whatsapp`} className="inline-flex min-h-11 items-center rounded-full bg-[#25D366] px-5 text-sm font-semibold text-[#0b2e1a]">
                 Enviar pelo WhatsApp (manual)
               </Link>
@@ -70,10 +73,18 @@ export default async function AvisoPage({ params, searchParams }: PageProps<"/ad
       {reminder && n.status !== "cancelled" && (
         <Notice>Lembrete do WhatsApp manual programado: no dia {dateTimeBR(reminder.remind_at)} a equipe recebe um e-mail com o botão para a lista de envio.</Notice>
       )}
-      {sp.novo && n.status !== "scheduled" && <Notice>Aviso criado. Os envios estão saindo; atualize a página para acompanhar.</Notice>}
+      {sp.novo && n.status !== "scheduled" && hasAuto && <Notice>Aviso criado. Os envios estão saindo; atualize a página para acompanhar.</Notice>}
 
+      {showManual && (
+        <section className="mb-8">
+          <h2 className="mb-3 text-xl font-semibold">WhatsApp manual: clientes deste aviso</h2>
+          <NoticeManualList supabase={supabase} n={n} />
+        </section>
+      )}
+
+      {hasAuto && <h2 className="mb-3 text-xl font-semibold">Envios automáticos ({n.channels.map((c: string) => (c === "email" ? "e-mail" : "WhatsApp")).join(" e ")})</h2>}
       <div className="mb-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {hasAuto ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
             { label: "Destinatários", value: rows.length },
             { label: "Enviados", value: count(["sent", "delivered"]) },
@@ -85,7 +96,7 @@ export default async function AvisoPage({ params, searchParams }: PageProps<"/ad
               <p className={`mt-1 text-3xl font-semibold tabular-nums ${s.bad && s.value ? "text-red-300" : ""}`}>{s.value}</p>
             </div>
           ))}
-        </div>
+        </div> : <div />}
         <div className="overflow-hidden rounded-2xl border border-white/10">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/avisos/${n.id}/imagem`} alt="Arte do aviso" className="w-full" />
@@ -93,7 +104,7 @@ export default async function AvisoPage({ params, searchParams }: PageProps<"/ad
         </div>
       </div>
 
-      <Panel className="p-0 md:p-0">
+      {hasAuto && <Panel className="p-0 md:p-0">
         {rows.length === 0 ? (
           <p className="p-8 text-center text-sm text-white/60">
             {n.status === "scheduled" ? "A lista de destinatários é montada na hora do envio." : "Nenhum destinatário (sem clientes ativos com esse canal)."}
@@ -132,7 +143,7 @@ export default async function AvisoPage({ params, searchParams }: PageProps<"/ad
             </table>
           </div>
         )}
-      </Panel>
+      </Panel>}
     </>
   );
 }
