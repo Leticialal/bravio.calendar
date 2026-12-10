@@ -37,6 +37,7 @@ export function NoticeForm({
   const [dueDate, setDueDate] = useState("");
   const [sendLocal, setSendLocal] = useState("");
   const [channels, setChannels] = useState<("email" | "whatsapp")[]>(["email"]);
+  const [manualWhatsapp, setManualWhatsapp] = useState(false);
   const [audience, setAudience] = useState<Audience>("regime");
   const [regimeId, setRegimeId] = useState(regimes[0]?.id);
   const [listId, setListId] = useState(lists[0]?.id ?? "");
@@ -89,7 +90,7 @@ export function NoticeForm({
     setError(null);
     if (!title.trim() || !message.trim()) return setError("Preencha o título e a mensagem.");
     if (!sendLocal) return setError("Escolha a data e o horário do envio.");
-    if (channels.length === 0) return setError("Escolha ao menos um canal.");
+    if (channels.length === 0 && !(manualWhatsapp && audience !== "test")) return setError("Escolha ao menos um canal.");
     if (audience === "clients" && clientIds.length === 0) return setError("Escolha ao menos uma empresa.");
     if (audience === "clients" && saveList && !listName.trim()) return setError("Dê um nome para a lista.");
     if (audience === "list" && !listId) return setError("Escolha uma lista.");
@@ -115,6 +116,7 @@ export function NoticeForm({
         dueDate,
         sendLocal,
         channels,
+        manualWhatsapp,
         audience,
         regimeId,
         listId: audience === "list" ? listId : undefined,
@@ -125,7 +127,7 @@ export function NoticeForm({
         imageUploadPath,
       });
       if (!r.ok) return setError(r.error);
-      router.push(`/admin/avisos/${r.id}?novo=1`);
+      router.push(r.manualOnly ? `/admin/avisos/${r.id}/whatsapp` : `/admin/avisos/${r.id}?novo=1`);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Algo deu errado.");
@@ -219,12 +221,19 @@ export function NoticeForm({
             </label>
             <label className={`flex min-h-12 items-center gap-3 rounded-2xl border px-4 ${whatsappReady ? "cursor-pointer" : "opacity-50"} ${channels.includes("whatsapp") ? "border-bravio-violet bg-bravio-violet/15" : "border-white/10"}`}>
               <input type="checkbox" disabled={!whatsappReady} className="size-4 accent-[#7137C8]" checked={channels.includes("whatsapp")} onChange={() => toggleChannel("whatsapp")} />
-              WhatsApp
+              WhatsApp automático
             </label>
           </div>
+          <label className={`mt-2 flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 ${manualWhatsapp ? "border-[#25D366] bg-[#25D366]/10" : "border-white/10"}`}>
+            <input type="checkbox" className="mt-1 size-4 accent-[#25D366]" checked={manualWhatsapp} onChange={(e) => setManualWhatsapp(e.target.checked)} />
+            <span>
+              <span className="block">WhatsApp manual</span>
+              <span className="block text-xs text-white/60">Depois de criar o aviso, abre uma lista com um botão por cliente que abre o seu WhatsApp com a mensagem pronta. Não precisa da Meta.</span>
+            </span>
+          </label>
           {!whatsappReady && (
             <p className="mt-2 text-xs text-bravio-gray">
-              WhatsApp ainda não configurado. <Link href="/admin/configuracoes#whatsapp" className="font-semibold text-bravio-lilac">Configurar</Link>
+              O WhatsApp automático (API oficial) ainda não está configurado. <Link href="/admin/configuracoes#whatsapp" className="font-semibold text-bravio-lilac">Configurar</Link>
             </p>
           )}
         </fieldset>
@@ -319,7 +328,7 @@ export function NoticeForm({
               <br />
               Envio: {sendLocal.replace("T", " às ").split(" às ").map((p, i) => (i === 0 ? br(p) : p)).join(" às ")}
               <br />
-              Canais: {channels.map((c) => (c === "email" ? "e-mail" : "WhatsApp")).join(" e ")} · até {reach} {reach === 1 ? "empresa" : "empresas"}
+              Canais: {[...channels.map((c) => (c === "email" ? "e-mail" : "WhatsApp automático")), ...(manualWhatsapp ? ["WhatsApp manual"] : [])].join(" e ")} · até {reach} {reach === 1 ? "empresa" : "empresas"}
             </p>
             <p className="mt-3 text-sm text-white/60">Inativos, descadastrados e quem não tem WhatsApp ficam de fora automaticamente.</p>
             <div className="mt-6 flex flex-wrap gap-2">
