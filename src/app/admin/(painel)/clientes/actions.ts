@@ -14,6 +14,7 @@ const ClientSchema = z.object({
   whatsapp: z.string().trim().max(40).optional(),
   regimes: z.array(z.enum(REGIME_SLUGS)).min(1, "Escolha ao menos um regime tributário."),
   active: z.boolean(),
+  whatsappOptOut: z.boolean().default(false),
   notes: z.string().trim().max(1000).optional(),
 });
 
@@ -64,6 +65,7 @@ export async function saveClient(input: ClientInput): Promise<ClientResult> {
     email: d.email,
     whatsapp,
     status: d.active ? ("active" as const) : ("inactive" as const),
+    whatsapp_opt_out: d.whatsappOptOut,
     notes: d.notes || null,
   };
 

@@ -28,7 +28,7 @@ export default async function ClientePage({ params, searchParams }: PageProps<"/
   const [{ data: c }, regimes, { data: sends }] = await Promise.all([
     supabase
       .from("clients")
-      .select("id, contact_name, company_name, email, whatsapp, status, notes, unsubscribed_at, created_at, client_group_members(distribution_groups(tax_regimes(slug)))")
+      .select("id, contact_name, company_name, email, whatsapp, whatsapp_opt_out, status, notes, unsubscribed_at, created_at, client_group_members(distribution_groups(tax_regimes(slug)))")
       .eq("id", id)
       .maybeSingle(),
     adminRegimes(supabase),
@@ -71,6 +71,7 @@ export default async function ClientePage({ params, searchParams }: PageProps<"/
             whatsapp: formatWhatsapp(c.whatsapp),
             regimes: current,
             active: c.status === "active",
+            whatsappOptOut: c.whatsapp_opt_out,
             notes: c.notes ?? "",
           }}
         />

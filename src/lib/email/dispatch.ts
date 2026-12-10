@@ -5,6 +5,8 @@ import { jpgHref, monthHref } from "@/lib/routes";
 import { serviceClient } from "@/lib/supabase/public";
 import { loadSettings, siteUrl } from "./config";
 import { calendarEmailHtml, calendarEmailSubject, calendarEmailText } from "./template";
+import { noticeHtml, noticeSubject, noticeText } from "./notice-template";
+import { loadWhatsApp, sendWhatsAppNotice } from "@/lib/whatsapp";
 
 /**
  * Motor de envio. Roda pelo agendador (a cada 5 min) e também logo depois de uma ação no painel.
@@ -191,7 +193,126 @@ export async function runDispatch(budgetMs = 45_000): Promise<DispatchReport> {
 
   const { data: n } = await db.rpc("finalize_campaigns");
   report.finalized = typeof n === "number" ? n : 0;
+
+  // Avisos de vencimento (e-mail e WhatsApp), com o tempo que sobrar
+  const notices = await runNotices(db, resend, from, settings, Math.max(5_000, budgetMs - (Date.now() - started)));
+  report.sent += notices.sent;
+  report.failed += notices.failed;
+  report.retried += notices.retried;
   return report;
+}
+
+type NoticeDelivery = { id: string; notice_id: string; client_id: string | null; channel: "email" | "whatsapp"; address: string; attempts: number };
+
+async function runNotices(
+  db: NonNullable<ReturnType<typeof serviceClient>>,
+  resend: Resend,
+  from: string,
+  settings: Awaited<ReturnType<typeof loadSettings>>["email"],
+  budgetMs: number,
+) {
+  const started = Date.now();
+  const out = { sent: 0, failed: 0, retried: 0 };
+  await db.rpc("reset_stuck_notice_deliveries");
+  await db.rpc("claim_due_notices");
+  const { data: toStart } = await db.from("notices").select("id").eq("status", "processing").is("started_at", null);
+  for (const n of toStart ?? []) await db.rpc("materialize_notice", { p_notice: n.id });
+
+  const base = siteUrl();
+  const wa = await loadWhatsApp(db);
+  const cache = new Map<string, { title: string; message: string; due: string | null; isTest: boolean } | null>();
+  const notice = async (id: string) => {
+    if (cache.has(id)) return cache.get(id)!;
+    const { data } = await db.from("notices").select("title, message, due_date, audience").eq("id", id).maybeSingle();
+    const v = data
+      ? { title: data.title, message: data.message, due: data.due_date ? data.due_date.split("-").reverse().join("/") : null, isTest: data.audience === "test" }
+      : null;
+    cache.set(id, v);
+    return v;
+  };
+
+  while (Date.now() - started < budgetMs) {
+    const { data: batch } = await db.rpc("claim_notice_deliveries", { p_limit: 10 });
+    const items = (batch ?? []) as NoticeDelivery[];
+    if (items.length === 0) break;
+    const ids = items.map((d) => d.client_id).filter(Boolean) as string[];
+    const { data: clients } = ids.length
+      ? await db.from("clients").select("id, contact_name, unsubscribe_token, status, unsubscribed_at, whatsapp_opt_out").in("id", ids)
+      : { data: [] };
+    const byId = new Map((clients ?? []).map((c) => [c.id, c]));
+
+    for (const d of items) {
+      const n = await notice(d.notice_id);
+      const c = d.client_id ? byId.get(d.client_id) : null;
+      const blocked =
+        !n ||
+        (c && c.status !== "active") ||
+        (c && d.channel === "email" && c.unsubscribed_at) ||
+        (c && d.channel === "whatsapp" && c.whatsapp_opt_out);
+      if (blocked) {
+        await db.from("notice_deliveries").update({ status: "skipped", last_error: "Cliente inativo, descadastrado ou sem permissão" }).eq("id", d.id);
+        continue;
+      }
+      const imageUrl = `${base}/avisos/${d.notice_id}/imagem`;
+      let result: { ok: true; id: string } | { ok: false; error: string; permanent: boolean };
+
+      if (d.channel === "email") {
+        const data = {
+          name: c?.contact_name ?? null,
+          title: n!.title,
+          message: n!.message,
+          dueLabel: n!.due,
+          imageUrl,
+          logoUrl: `${base}/email/bravio-logo.png`,
+          siteUrl: base,
+          unsubscribeUrl: c ? `${base}/descadastrar/${c.unsubscribe_token}` : null,
+          isTest: n!.isTest,
+          signature: settings.signature,
+          footerNote: settings.footer_note,
+        };
+        const { data: sent, error } = await resend.emails.send(
+          {
+            from,
+            to: [d.address],
+            replyTo: settings.reply_to || undefined,
+            subject: noticeSubject(data),
+            html: noticeHtml(data),
+            text: noticeText(data),
+            headers: c
+              ? { "List-Unsubscribe": `<${base}/api/descadastrar/${c.unsubscribe_token}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
+              : undefined,
+          },
+          { idempotencyKey: `notice-${d.id}` },
+        );
+        result = sent && !error ? { ok: true, id: sent.id } : { ok: false, error: translateError(error?.message ?? "Erro desconhecido"), permanent: false };
+      } else {
+        const first = c?.contact_name?.split(" ")[0] ?? "tudo bem";
+        result = await sendWhatsAppNotice(wa, d.address, {
+          name: first,
+          message: `${n!.title}. ${n!.message}`,
+          due: n!.due ?? "consulte o calendário",
+          imageUrl,
+        });
+      }
+
+      if (result.ok) {
+        await db.from("notice_deliveries").update({ status: "sent", provider_message_id: result.id, sent_at: new Date().toISOString(), last_error: null }).eq("id", d.id);
+        out.sent++;
+      } else {
+        const final = result.permanent || d.attempts >= MAX_ATTEMPTS;
+        const wait = BACKOFF_MIN[Math.min(d.attempts - 1, BACKOFF_MIN.length - 1)];
+        await db
+          .from("notice_deliveries")
+          .update({ status: final ? "failed" : "pending", last_error: result.error, next_attempt_at: new Date(Date.now() + wait * 60_000).toISOString() })
+          .eq("id", d.id);
+        if (final) out.failed++;
+        else out.retried++;
+      }
+      await sleep(SEND_GAP_MS);
+    }
+  }
+  await db.rpc("finalize_notices");
+  return out;
 }
 
 function translateError(msg: string) {

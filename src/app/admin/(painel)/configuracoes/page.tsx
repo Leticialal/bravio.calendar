@@ -5,6 +5,8 @@ import { PageHeader, Panel } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/auth";
 import { formatWhatsapp, normalizeWhatsapp } from "@/lib/clients";
 import { loadSettings, siteUrl } from "@/lib/email/config";
+import { WhatsAppSettingsForm } from "@/components/admin/WhatsAppSettingsForm";
+import { loadWhatsApp } from "@/lib/whatsapp";
 
 export const metadata = { title: "Configurações" };
 
@@ -20,7 +22,7 @@ const PALETTE = [
 
 export default async function ConfiguracoesPage() {
   const { supabase, staff } = await requireStaff();
-  const { email, company } = await loadSettings(supabase);
+  const [{ email, company }, waCfg] = await Promise.all([loadSettings(supabase), loadWhatsApp(supabase)]);
   const isAdmin = staff.role === "admin";
   const webhookReady = Boolean(process.env.RESEND_WEBHOOK_SECRET);
   const wa = company.whatsapp ? normalizeWhatsapp(company.whatsapp) : null;
@@ -82,6 +84,38 @@ export default async function ConfiguracoesPage() {
           ) : (
             <p className="text-xs text-bravio-gray">Disponível para administradores.</p>
           )}
+        </Panel>
+
+        <Panel className="xl:col-span-2">
+          <h2 id="whatsapp" className="mb-1 scroll-mt-24 text-lg font-semibold">WhatsApp</h2>
+          <p className="mb-4 text-sm text-white/60">Envio de avisos pela API oficial do WhatsApp (Meta).</p>
+          <div className="grid gap-8 lg:grid-cols-2">
+            <WhatsAppSettingsForm
+              canEdit={isAdmin}
+              tokenReady={Boolean(process.env.WHATSAPP_ACCESS_TOKEN)}
+              initial={{
+                enabled: waCfg.enabled,
+                phoneNumberId: waCfg.phone_number_id ?? "",
+                displayNumber: waCfg.display_number ?? "",
+                templateName: waCfg.template_name,
+                templateLanguage: waCfg.template_language,
+              }}
+            />
+            <div className="text-sm text-white/75">
+              <p className="mb-2 font-semibold text-white">Como configurar (uma vez)</p>
+              <ol className="list-inside list-decimal space-y-1.5">
+                <li>Crie a conta em <b>business.facebook.com</b> e verifique a empresa.</li>
+                <li>No <b>WhatsApp Manager</b>, adicione o número que vai enviar os avisos. Ele não pode estar em uso no app do WhatsApp.</li>
+                <li>
+                  Crie o modelo <code className="rounded bg-black/40 px-1">{waCfg.template_name}</code>, categoria <b>Utilidade</b>, idioma <b>Português (BR)</b>, cabeçalho <b>Imagem</b> e corpo:
+                  <span className="mt-1 block rounded-lg bg-black/40 p-2 font-mono text-xs">Olá, {"{{1}}"}! {"{{2}}"} Vencimento: {"{{3}}"}.</span>
+                </li>
+                <li>Gere um <b>token permanente</b> (usuário do sistema) e adicione na Vercel como <code className="rounded bg-black/40 px-1">WHATSAPP_ACCESS_TOKEN</code> (Sensitive). Depois, faça um novo deploy.</li>
+                <li>Copie o <b>Phone number ID</b> para o campo ao lado, ative e salve.</li>
+              </ol>
+              <p className="mt-3 text-xs text-bravio-gray">A Meta cobra por mensagem enviada. Envie só para clientes que aceitaram receber avisos por WhatsApp; no cadastro de cada cliente dá para desligar o WhatsApp.</p>
+            </div>
+          </div>
         </Panel>
 
         <Panel className="xl:col-span-2">

@@ -14,6 +14,7 @@ export type ClientFormInitial = {
   whatsapp: string;
   regimes: RegimeSlug[];
   active: boolean;
+  whatsappOptOut: boolean;
   notes: string;
 };
 
@@ -26,7 +27,7 @@ export function ClientForm({
 }) {
   const router = useRouter();
   const [v, setV] = useState<Omit<ClientFormInitial, "id">>(
-    initial ?? { name: "", company: "", email: "", whatsapp: "", regimes: [], active: true, notes: "" },
+    initial ?? { name: "", company: "", email: "", whatsapp: "", regimes: [], active: true, whatsappOptOut: false, notes: "" },
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; existingId?: string } | null>(null);
@@ -96,6 +97,10 @@ export function ClientForm({
       <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm">
         <input type="checkbox" className="size-4 accent-[#7137C8]" checked={v.active} onChange={(e) => set("active", e.target.checked)} />
         Contato ativo (recebe os envios automáticos)
+      </label>
+      <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm">
+        <input type="checkbox" className="size-4 accent-[#7137C8]" checked={!v.whatsappOptOut} onChange={(e) => set("whatsappOptOut", !e.target.checked)} />
+        Aceita receber avisos pelo WhatsApp
       </label>
 
       <label className="block">
