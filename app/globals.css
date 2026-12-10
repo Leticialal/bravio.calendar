@@ -1,0 +1,87 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/*
+ * Design tokens — Bravio
+ * Paleta oficial do briefing. Use sempre os nomes semânticos (bravio-*)
+ * em vez de hex soltos nos componentes.
+ */
+@theme {
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --color-bravio-night: #171329;   /* roxo escuro */
+  --color-bravio-plum: #35235f;    /* roxo intermediário */
+  --color-bravio-violet: #7137c8;  /* roxo vibrante — destaques e vencimentos */
+  --color-bravio-lilac: #b98aef;   /* lilás — mês/ano, links */
+  --color-bravio-ink: #0b0b0d;     /* preto */
+  --color-bravio-gray: #92909c;    /* cinza — texto secundário, fins de semana */
+  --color-bravio-white: #ffffff;
+
+  --radius-card: 3rem;
+  --radius-card-sm: 1.75rem;
+
+  --animate-fade-up: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-bravio-ink);
+  color: var(--color-bravio-white);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+}
+
+/* Fundo de página: escuro com brilho violeta sutil no topo */
+.bg-bravio-page {
+  background-color: var(--color-bravio-ink);
+  background-image:
+    radial-gradient(60rem 30rem at 85% -10%, rgb(113 55 200 / 0.28), transparent 60%),
+    radial-gradient(40rem 25rem at -10% 10%, rgb(53 35 95 / 0.45), transparent 60%);
+  background-repeat: no-repeat;
+}
+
+/*
+ * Superfície do calendário — reproduz a referência:
+ * gradiente diagonal preto (inf. esquerdo) → roxo (sup. direito) + granulado.
+ */
+.bg-bravio-card {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(120% 90% at 100% 0%, #4a3a80 0%, rgb(74 58 128 / 0) 55%),
+    linear-gradient(35deg, #0d0b0c 0%, #141022 35%, #2a2160 70%, #3b2d74 100%);
+}
+.bg-bravio-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.18;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
