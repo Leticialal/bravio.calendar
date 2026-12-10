@@ -5,6 +5,7 @@ import { Notice, PageHeader, Panel } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/auth";
 import { CAMPAIGN_STATUS, dateTimeBR, DELIVERY_STATUS } from "@/lib/admin-data";
 import { formatWhatsapp } from "@/lib/clients";
+import { pendingReminder } from "@/lib/reminders";
 
 export const metadata = { title: "Aviso" };
 
@@ -15,7 +16,7 @@ export default async function AvisoPage({ params, searchParams }: PageProps<"/ad
   const [{ data: n }, { data: deliveries }] = await Promise.all([
     supabase
       .from("notices")
-      .select("id, title, message, due_date, send_at, channels, manual_whatsapp, audience, status, image_path, tax_regimes(name), client_lists(name), notice_targets(count)")
+      .select("id, title, message, due_date, send_at, channels, manual_whatsapp, audience, test_whatsapps, status, image_path, tax_regimes(name), client_lists(name), notice_targets(count)")
       .eq("id", id)
       .maybeSingle(),
     supabase
@@ -27,6 +28,8 @@ export default async function AvisoPage({ params, searchParams }: PageProps<"/ad
       .limit(2000),
   ]);
   if (!n) notFound();
+  const reminder = n.manual_whatsapp ? await pendingReminder(supabase, "notice", n.id) : null;
+  const canManual = n.audience !== "test" || (n.test_whatsapps ?? []).length > 0;
 
   const rows = deliveries ?? [];
   const count = (s: string[], ch?: string) => rows.filter((d) => s.includes(d.status) && (!ch || d.channel === ch)).length;
@@ -54,7 +57,7 @@ export default async function AvisoPage({ params, searchParams }: PageProps<"/ad
         action={
           <div className="flex flex-col items-end gap-3">
             <span className={`rounded-full px-3 py-1 text-sm ${st.cls}`}>{st.label}</span>
-            {n.audience !== "test" && (
+            {canManual && (
               <Link href={`/admin/avisos/${n.id}/whatsapp`} className="inline-flex min-h-11 items-center rounded-full bg-[#25D366] px-5 text-sm font-semibold text-[#0b2e1a]">
                 Enviar pelo WhatsApp (manual)
               </Link>
@@ -64,6 +67,9 @@ export default async function AvisoPage({ params, searchParams }: PageProps<"/ad
         }
       />
       {sp.novo && n.status === "scheduled" && new Date(n.send_at) > new Date() && <Notice>Aviso agendado para {dateTimeBR(n.send_at)}.</Notice>}
+      {reminder && n.status !== "cancelled" && (
+        <Notice>Lembrete do WhatsApp manual programado: no dia {dateTimeBR(reminder.remind_at)} a equipe recebe um e-mail com o botão para a lista de envio.</Notice>
+      )}
       {sp.novo && n.status !== "scheduled" && <Notice>Aviso criado. Os envios estão saindo; atualize a página para acompanhar.</Notice>}
 
       <div className="mb-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">

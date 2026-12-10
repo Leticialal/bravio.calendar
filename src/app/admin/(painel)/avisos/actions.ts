@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { requireAdmin, requireStaff } from "@/lib/auth";
+import { clearReminder, setReminder } from "@/lib/reminders";
 import { EMAIL_RE, normalizeWhatsapp } from "@/lib/clients";
 import { brasiliaToIso } from "@/lib/email/config";
 import { runDispatch } from "@/lib/email/dispatch";
@@ -35,7 +36,7 @@ export async function createNotice(input: NoticeInput): Promise<Result<{ id: str
   const p = NoticeSchema.safeParse(input);
   if (!p.success) return { ok: false, error: p.error.issues[0].message };
   const d = p.data;
-  const manual = d.manualWhatsapp && d.audience !== "test";
+  const manual = d.manualWhatsapp;
   if (d.channels.length === 0 && !manual) return { ok: false, error: "Escolha ao menos um canal (e-mail, WhatsApp ou WhatsApp manual)." };
 
   const [date, time] = d.sendLocal.split("T");
@@ -60,6 +61,7 @@ export async function createNotice(input: NoticeInput): Promise<Result<{ id: str
       .map((w) => normalizeWhatsapp(w))
       .filter((w): w is string => typeof w === "string" && w !== "invalid");
     if (d.channels.includes("email") && testEmails.length === 0) return { ok: false, error: "Informe um e-mail para o teste." };
+    if (manual && d.channels.length === 0 && testWhatsapps.length === 0) return { ok: false, error: "Informe o WhatsApp de teste, com DDD." };
     if (d.channels.includes("whatsapp") && testWhatsapps.length === 0) return { ok: false, error: "Informe um WhatsApp válido para o teste, com DDD." };
     if (testEmails.length > 5 || testWhatsapps.length > 5) return { ok: false, error: "Use no máximo 5 destinatários de teste por canal." };
   }
@@ -119,14 +121,18 @@ export async function createNotice(input: NoticeInput): Promise<Result<{ id: str
 
   await supabase.from("notices").update({ status: "scheduled" }).eq("id", notice.id);
   await supabase.from("audit_log").insert({ entity: "notice", entity_id: notice.id, action: "created", actor: staff.id, data: { audience: d.audience, channels: d.channels } });
+  // WhatsApp manual programado: lembrete por e-mail para a equipe no horário do envio
+  const later = new Date(sendAt) > new Date(Date.now() + 2 * 60_000);
+  if (manual && d.audience !== "test" && later) await setReminder(supabase, "notice", notice.id, sendAt, staff.id);
   if (new Date(sendAt) <= new Date(Date.now() + 60_000)) after(() => runDispatch(50_000).then(() => undefined));
-  return { ok: true, id: notice.id, manualOnly: manual && d.channels.length === 0 };
+  return { ok: true, id: notice.id, manualOnly: manual && d.channels.length === 0 && !later };
 }
 
 export async function cancelNotice(id: string): Promise<Result> {
   const { supabase, staff } = await requireStaff();
   const { error, data } = await supabase.from("notices").update({ status: "cancelled", finished_at: new Date().toISOString() }).eq("id", id).eq("status", "scheduled").select("id");
   if (error || !data?.length) return { ok: false, error: "Só dá para cancelar avisos que ainda não começaram a sair." };
+  await clearReminder(supabase, "notice", id);
   await supabase.from("audit_log").insert({ entity: "notice", entity_id: id, action: "cancelled", actor: staff.id, data: {} });
   return { ok: true };
 }

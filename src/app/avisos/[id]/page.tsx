@@ -15,7 +15,7 @@ async function loadNotice(id: string) {
   const db = serviceClient();
   if (!db) return null;
   const { data } = await db.from("notices").select("id, title, message, due_date, status, audience").eq("id", id).maybeSingle();
-  if (!data || data.status === "draft" || data.status === "cancelled" || data.audience === "test") return null;
+  if (!data || data.status === "draft" || data.status === "cancelled") return null;
   return data;
 }
 

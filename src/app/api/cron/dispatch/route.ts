@@ -1,4 +1,5 @@
 import { runDispatch } from "@/lib/email/dispatch";
+import { runReminders } from "@/lib/reminders";
 import { serviceClient } from "@/lib/supabase/public";
 
 export const maxDuration = 60;
@@ -15,5 +16,6 @@ export async function GET(req: Request) {
   if (valid !== true) return new Response("Não autorizado", { status: 401 });
 
   const report = await runDispatch();
-  return Response.json(report);
+  const reminders = await runReminders(db).catch(() => 0);
+  return Response.json({ ...report, reminders });
 }

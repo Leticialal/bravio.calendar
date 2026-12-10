@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { monthName } from "./calendar";
 import { brasiliaToIso, loadSettings } from "./email/config";
+import { setReminder } from "./reminders";
 
 export type NewCampaign = {
   calendarId: string;
@@ -69,7 +70,10 @@ export async function createCampaign(db: SupabaseClient, c: NewCampaign): Promis
     }
     return { ok: false, error: "Não foi possível criar a campanha." };
   }
-  return { ok: true, id: data.id, dueNow: new Date(when).getTime() <= Date.now() + 1000 };
+  const dueNow = new Date(when).getTime() <= Date.now() + 1000;
+  // Envio programado do calendário: programa junto o lembrete do WhatsApp manual para a equipe
+  if (!dueNow && c.mode !== "test" && !c.isCorrection) await setReminder(db, "calendar", cal.id, when, c.createdBy);
+  return { ok: true, id: data.id, dueNow };
 }
 
 /** Ao publicar: cria a campanha automática conforme a configuração (se ainda não existir). */

@@ -7,7 +7,7 @@ import { waLink } from "@/lib/whatsapp-manual";
 
 export type ManualItem = { clientId: string; name: string; company: string | null; phone: string; text: string; sentAt: string | null; sentBy: string | null };
 
-export function ManualWhatsAppList({ target, targetId, items }: { target: "notice" | "calendar"; targetId: string; items: ManualItem[] }) {
+export function ManualWhatsAppList({ target, targetId, items, track = true }: { target: "notice" | "calendar"; targetId: string; items: ManualItem[]; track?: boolean }) {
   const [rows, setRows] = useState(items);
   const [q, setQ] = useState("");
   const [onlyPending, setOnlyPending] = useState(false);
@@ -21,6 +21,7 @@ export function ManualWhatsAppList({ target, targetId, items }: { target: "notic
 
   async function mark(clientId: string, value: boolean) {
     setRows((rs) => rs.map((r) => (r.clientId === clientId ? { ...r, sentAt: value ? new Date().toISOString() : null, sentBy: value ? "você" : null } : r)));
+    if (!track) return;
     const res = await markManualWhatsApp({ target, targetId, clientId, sent: value });
     if (!res.ok) setRows((rs) => rs.map((r) => (r.clientId === clientId ? { ...r, sentAt: value ? null : r.sentAt } : r)));
   }

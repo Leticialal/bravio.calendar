@@ -90,7 +90,7 @@ export function NoticeForm({
     setError(null);
     if (!title.trim() || !message.trim()) return setError("Preencha o título e a mensagem.");
     if (!sendLocal) return setError("Escolha a data e o horário do envio.");
-    if (channels.length === 0 && !(manualWhatsapp && audience !== "test")) return setError("Escolha ao menos um canal.");
+    if (channels.length === 0 && !manualWhatsapp) return setError("Escolha ao menos um canal.");
     if (audience === "clients" && clientIds.length === 0) return setError("Escolha ao menos uma empresa.");
     if (audience === "clients" && saveList && !listName.trim()) return setError("Dê um nome para a lista.");
     if (audience === "list" && !listId) return setError("Escolha uma lista.");
@@ -228,7 +228,7 @@ export function NoticeForm({
             <input type="checkbox" className="mt-1 size-4 accent-[#25D366]" checked={manualWhatsapp} onChange={(e) => setManualWhatsapp(e.target.checked)} />
             <span>
               <span className="block">WhatsApp manual</span>
-              <span className="block text-xs text-white/60">Depois de criar o aviso, abre uma lista com um botão por cliente que abre o seu WhatsApp com a mensagem pronta. Não precisa da Meta.</span>
+              <span className="block text-xs text-white/60">Abre uma lista com um botão por cliente que abre o seu WhatsApp com a mensagem pronta. Se o envio for programado, a equipe recebe um e-mail de lembrete no dia e hora escolhidos. Não precisa da Meta.</span>
             </span>
           </label>
           {!whatsappReady && (
@@ -285,7 +285,7 @@ export function NoticeForm({
                 </label>
                 <label>
                   <span className="text-sm text-bravio-gray">WhatsApp de teste (com DDD)</span>
-                  <input className={input} type="tel" value={testWhatsapps} placeholder="(83) 99999-0000" onChange={(e) => setTestWhatsapps(e.target.value)} disabled={!channels.includes("whatsapp")} />
+                  <input className={input} type="tel" value={testWhatsapps} placeholder="(83) 99999-0000" onChange={(e) => setTestWhatsapps(e.target.value)} disabled={!channels.includes("whatsapp") && !manualWhatsapp} />
                 </label>
               </div>
             )}

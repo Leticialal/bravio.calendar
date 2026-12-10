@@ -13,11 +13,14 @@ export default async function AvisoWhatsAppPage({ params }: PageProps<"/admin/av
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { supabase } = await requireStaff();
-  const { data: n } = await supabase.from("notices").select("id, title, message, due_date, audience, regime_id, list_id, status").eq("id", id).maybeSingle();
-  if (!n || n.audience === "test") notFound();
+  const { data: n } = await supabase.from("notices").select("id, title, message, due_date, audience, regime_id, list_id, status, test_whatsapps").eq("id", id).maybeSingle();
+  if (!n) notFound();
+  const isTest = n.audience === "test";
 
   const [clients, sends, { email }] = await Promise.all([
-    n.audience === "regime" ? regimeWhatsAppClients(supabase, n.regime_id!) : n.audience === "list" ? listWhatsAppClients(supabase, n.list_id!) : targetWhatsAppClients(supabase, n.id),
+    isTest
+      ? Promise.resolve(((n.test_whatsapps ?? []) as string[]).map((phone, i) => ({ id: `teste-${i}`, name: "Teste", company: null as string | null, phone })))
+      : n.audience === "regime" ? regimeWhatsAppClients(supabase, n.regime_id!) : n.audience === "list" ? listWhatsAppClients(supabase, n.list_id!) : targetWhatsAppClients(supabase, n.id),
     manualSends(supabase, "notice_id", n.id),
     loadSettings(supabase),
   ]);
@@ -29,11 +32,12 @@ export default async function AvisoWhatsAppPage({ params }: PageProps<"/admin/av
       <p className="mb-2 text-sm"><Link href={`/admin/avisos/${n.id}`} className="text-bravio-gray hover:text-white">‹ {n.title}</Link></p>
       <PageHeader
         title="Enviar pelo WhatsApp"
-        text={`${n.title}${due ? ` · vence ${due}` : ""}. A mensagem leva um link do aviso; o WhatsApp mostra a arte como prévia.`}
+        text={`${isTest ? "Teste · " : ""}${n.title}${due ? ` · vence ${due}` : ""}. A mensagem leva um link do aviso; o WhatsApp mostra a arte como prévia.`}
       />
       <ManualWhatsAppList
         target="notice"
         targetId={n.id}
+        track={!isTest}
         items={clients.map((c) => ({
           clientId: c.id,
           name: c.name,
