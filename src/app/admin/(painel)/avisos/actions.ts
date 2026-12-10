@@ -17,7 +17,8 @@ const NoticeSchema = z.object({
   message: z.string().trim().min(2, "Escreva a mensagem do aviso.").max(900),
   dueDate: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
   sendLocal: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Informe a data e o horário do envio."),
-  channels: z.array(z.enum(["email", "whatsapp"])).min(1, "Escolha ao menos um canal (e-mail ou WhatsApp)."),
+  channels: z.array(z.enum(["email", "whatsapp"])),
+  manualWhatsapp: z.boolean().default(false),
   audience: z.enum(["regime", "clients", "list", "test"]),
   regimeId: z.number().int().positive().optional(),
   listId: z.uuid().optional(),
@@ -29,11 +30,13 @@ const NoticeSchema = z.object({
 });
 export type NoticeInput = z.input<typeof NoticeSchema>;
 
-export async function createNotice(input: NoticeInput): Promise<Result<{ id: string }>> {
+export async function createNotice(input: NoticeInput): Promise<Result<{ id: string; manualOnly: boolean }>> {
   const { supabase, staff } = await requireStaff();
   const p = NoticeSchema.safeParse(input);
   if (!p.success) return { ok: false, error: p.error.issues[0].message };
   const d = p.data;
+  const manual = d.manualWhatsapp && d.audience !== "test";
+  if (d.channels.length === 0 && !manual) return { ok: false, error: "Escolha ao menos um canal (e-mail, WhatsApp ou WhatsApp manual)." };
 
   const [date, time] = d.sendLocal.split("T");
   const sendAt = brasiliaToIso(date, time);
@@ -82,6 +85,7 @@ export async function createNotice(input: NoticeInput): Promise<Result<{ id: str
       due_date: d.dueDate || null,
       send_at: sendAt,
       channels: d.channels,
+      manual_whatsapp: manual,
       audience: listId && d.audience === "clients" ? "list" : d.audience,
       regime_id: d.audience === "regime" ? d.regimeId : null,
       list_id: listId,
@@ -116,7 +120,7 @@ export async function createNotice(input: NoticeInput): Promise<Result<{ id: str
   await supabase.from("notices").update({ status: "scheduled" }).eq("id", notice.id);
   await supabase.from("audit_log").insert({ entity: "notice", entity_id: notice.id, action: "created", actor: staff.id, data: { audience: d.audience, channels: d.channels } });
   if (new Date(sendAt) <= new Date(Date.now() + 60_000)) after(() => runDispatch(50_000).then(() => undefined));
-  return { ok: true, id: notice.id };
+  return { ok: true, id: notice.id, manualOnly: manual && d.channels.length === 0 };
 }
 
 export async function cancelNotice(id: string): Promise<Result> {

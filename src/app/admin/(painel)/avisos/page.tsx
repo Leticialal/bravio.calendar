@@ -11,7 +11,7 @@ export default async function AvisosPage() {
   const { supabase } = await requireStaff();
   const { data } = await supabase
     .from("notices")
-    .select("id, title, due_date, send_at, channels, audience, status, total_recipients, sent_count, failed_count, tax_regimes(name), client_lists(name)")
+    .select("id, title, due_date, send_at, channels, manual_whatsapp, audience, status, total_recipients, sent_count, failed_count, tax_regimes(name), client_lists(name)")
     .neq("status", "draft")
     .order("send_at", { ascending: false })
     .limit(100);
@@ -24,7 +24,7 @@ export default async function AvisosPage() {
       : n.audience === "list"
         ? `Lista ${(n.client_lists as unknown as { name: string } | null)?.name ?? ""}`
         : AUD[n.audience];
-  const ch = (c: string[]) => c.map((x) => (x === "email" ? "E-mail" : "WhatsApp")).join(" + ");
+  const ch = (c: string[], manual?: boolean) => [...c.map((x) => (x === "email" ? "E-mail" : "WhatsApp")), ...(manual ? ["WhatsApp manual"] : [])].join(" + ");
 
   return (
     <>
@@ -48,7 +48,7 @@ export default async function AvisosPage() {
                 <Link href={`/admin/avisos/${n.id}`} className="font-medium hover:text-bravio-lilac">
                   {n.title} {n.due_date && <span className="text-white/60">· vence {n.due_date.split("-").reverse().join("/")}</span>}
                 </Link>
-                <span className="text-bravio-gray">{dateTimeBR(n.send_at)} · {ch(n.channels)} · {who(n)}</span>
+                <span className="text-bravio-gray">{dateTimeBR(n.send_at)} · {ch(n.channels, n.manual_whatsapp)} · {who(n)}</span>
               </li>
             ))}
           </ul>
@@ -80,7 +80,7 @@ export default async function AvisosPage() {
                     <tr key={n.id} className="border-t border-white/5">
                       <td className="py-3 pr-3"><Link href={`/admin/avisos/${n.id}`} className="font-medium hover:text-bravio-lilac">{n.title}</Link></td>
                       <td className="py-3 pr-3 whitespace-nowrap text-white/70">{dateTimeBR(n.send_at)}</td>
-                      <td className="py-3 pr-3 text-white/70">{ch(n.channels)}</td>
+                      <td className="py-3 pr-3 text-white/70">{ch(n.channels, n.manual_whatsapp)}</td>
                       <td className="py-3 pr-3 text-white/70">{who(n)}</td>
                       <td className="py-3 pr-3 text-right tabular-nums">{n.sent_count}/{n.total_recipients}</td>
                       <td className={`py-3 pr-3 text-right tabular-nums ${n.failed_count ? "text-red-300" : ""}`}>{n.failed_count}</td>

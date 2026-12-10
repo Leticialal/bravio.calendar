@@ -15,7 +15,7 @@ export default async function AvisoPage({ params, searchParams }: PageProps<"/ad
   const [{ data: n }, { data: deliveries }] = await Promise.all([
     supabase
       .from("notices")
-      .select("id, title, message, due_date, send_at, channels, audience, status, image_path, tax_regimes(name), client_lists(name), notice_targets(count)")
+      .select("id, title, message, due_date, send_at, channels, manual_whatsapp, audience, status, image_path, tax_regimes(name), client_lists(name), notice_targets(count)")
       .eq("id", id)
       .maybeSingle(),
     supabase
@@ -48,12 +48,17 @@ export default async function AvisoPage({ params, searchParams }: PageProps<"/ad
         text={[
           n.due_date ? `vence ${n.due_date.split("-").reverse().join("/")}` : null,
           `envio ${dateTimeBR(n.send_at)}`,
-          n.channels.map((c: string) => (c === "email" ? "e-mail" : "WhatsApp")).join(" + "),
+          [...n.channels.map((c: string) => (c === "email" ? "e-mail" : "WhatsApp")), ...(n.manual_whatsapp ? ["WhatsApp manual"] : [])].join(" + "),
           who,
         ].filter(Boolean).join(" · ")}
         action={
           <div className="flex flex-col items-end gap-3">
             <span className={`rounded-full px-3 py-1 text-sm ${st.cls}`}>{st.label}</span>
+            {n.audience !== "test" && (
+              <Link href={`/admin/avisos/${n.id}/whatsapp`} className="inline-flex min-h-11 items-center rounded-full bg-[#25D366] px-5 text-sm font-semibold text-[#0b2e1a]">
+                Enviar pelo WhatsApp (manual)
+              </Link>
+            )}
             <NoticeActions id={n.id} status={n.status} failed={count(["failed"])} />
           </div>
         }

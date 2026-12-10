@@ -77,6 +77,11 @@ export default async function EditarCalendarioPage({ params, searchParams }: Pag
                 Enviar para clientes
               </Link>
             )}
+            {cal.status === "published" && (
+              <Link href={`/admin/calendarios/${cal.id}/whatsapp`} className="flex min-h-11 items-center rounded-full bg-[#25D366] px-5 text-sm font-semibold text-[#0b2e1a]">
+                Enviar pelo WhatsApp
+              </Link>
+            )}
             <StatusToggle id={cal.id} published={cal.status === "published"} />
           </div>
         }

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -8,6 +9,26 @@ import { getCalendar, getPublishedPeriods, getRegimes } from "@/lib/data";
 import { jpgHref, monthHref, parseIntIn, pdfHref, periodLabel, yearHref } from "@/lib/routes";
 
 type Params = PageProps<"/calendarios/[regime]/[ano]/[mes]">["params"];
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const p = await params;
+  const year = parseIntIn(p.ano, 2000, 2100);
+  const month = parseIntIn(p.mes, 1, 12);
+  if (!year || !month) return {};
+  const cal = await getCalendar(p.regime, year, month).catch(() => null);
+  if (!cal) return { title: `Calendário Fiscal — ${periodLabel(year, month)}` };
+  const title = `Calendário Fiscal ${periodLabel(year, month)} — ${cal.regimeName}`;
+  const description = `Datas de vencimento das obrigações fiscais de ${periodLabel(year, month)} para empresas do ${cal.regimeName}.`;
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      images: cal.hasImage ? [{ url: `${jpgHref(p.regime, year, month)}?inline=1` }] : undefined,
+    },
+  };
+}
 
 export default function MonthPage({ params }: { params: Params }) {
   return (
