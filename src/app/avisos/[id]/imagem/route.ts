@@ -1,15 +1,16 @@
+import { DEFAULT_NOTICE_IMAGE } from "@/lib/default-notice-image";
 import { serviceClient } from "@/lib/supabase/public";
 
 /**
  * Imagem do aviso (usada no e-mail e no WhatsApp, que precisam de um endereço público).
  * Só serve avisos já agendados/enviados; rascunhos e cancelados não aparecem.
  */
-export async function GET(req: Request, ctx: RouteContext<"/avisos/[id]/imagem">) {
+export async function GET(_req: Request, ctx: RouteContext<"/avisos/[id]/imagem">) {
   const { id } = await ctx.params;
   // Imagem padrão servida direto (o WhatsApp não segue redirecionamentos de forma confiável)
-  const fallback = await fetch(new URL("/avisos/aviso-padrao.jpg", req.url))
-    .then((r) => new Response(r.body, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400" } }))
-    .catch(() => new Response("Imagem indisponível", { status: 404 }));
+  const fallback = new Response(new Uint8Array(DEFAULT_NOTICE_IMAGE), {
+    headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400" },
+  });
   if (!/^[0-9a-f-]{36}$/i.test(id)) return fallback;
   const db = serviceClient();
   if (!db) return fallback;
