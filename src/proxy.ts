@@ -24,9 +24,12 @@ export async function proxy(request: NextRequest) {
   });
 
   const { data } = await supabase.auth.getClaims();
-  const isLogin = request.nextUrl.pathname.startsWith("/admin/login");
+  const path = request.nextUrl.pathname;
+  const isLogin = path.startsWith("/admin/login");
+  // Páginas abertas sem sessão: login, "esqueci minha senha" e o link do e-mail
+  const isPublic = isLogin || path.startsWith("/admin/esqueci-senha") || path.startsWith("/admin/auth/");
 
-  if (!data?.claims && !isLogin) {
+  if (!data?.claims && !isPublic) {
     const to = request.nextUrl.clone();
     to.pathname = "/admin/login";
     to.search = "";

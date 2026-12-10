@@ -27,8 +27,14 @@ export async function saveAutomationSettings(input: SettingsInput): Promise<{ ok
   if (!p.success) return { ok: false, error: p.error.issues[0].message };
   const d = p.data;
   const now = new Date().toISOString();
+  const { data: cur } = await supabase.from("settings").select("value").eq("key", "email").maybeSingle();
   const { error } = await supabase.from("settings").upsert([
-    { key: "email", value: { from_name: d.fromName, from_address: d.fromAddress, reply_to: d.replyTo || null }, updated_by: staff.id, updated_at: now },
+    {
+      key: "email",
+      value: { ...((cur?.value as object) ?? {}), from_name: d.fromName, from_address: d.fromAddress, reply_to: d.replyTo || null },
+      updated_by: staff.id,
+      updated_at: now,
+    },
     {
       key: "automation",
       value: { default_mode: d.mode, default_day: d.day, default_time: d.time, timezone: "America/Sao_Paulo", attach_pdf: d.attachPdf },

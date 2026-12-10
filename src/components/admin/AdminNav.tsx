@@ -8,7 +8,8 @@ const ITEMS = [
   { href: "/admin/calendarios", label: "Calendários" },
   { href: "/admin/clientes", label: "Clientes" },
   { href: "/admin/automacao", label: "Automação" },
-  { href: "/admin/configuracoes", label: "Configurações", soon: true },
+  { href: "/admin/configuracoes", label: "Configurações" },
+  { href: "/admin/conta", label: "Minha conta" },
 ];
 
 export function AdminNav() {
@@ -31,7 +32,6 @@ export function NavLinks({ path }: { path: string }) {
             }`}
           >
             {it.label}
-            {it.soon && <span className="hidden text-[0.7rem] text-white/35 md:inline">em breve</span>}
           </Link>
         );
       })}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { BravioLogo } from "@/components/brand/BravioLogo";
 import { LoginForm } from "./LoginForm";
@@ -16,6 +17,11 @@ export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
           <Notice searchParams={searchParams} />
         </Suspense>
         <LoginForm />
+        <p className="mt-5 text-center text-sm">
+          <Link href="/admin/esqueci-senha" className="text-bravio-lilac hover:underline">
+            Esqueci minha senha
+          </Link>
+        </p>
       </div>
     </main>
   );
@@ -23,6 +29,20 @@ export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
 
 async function Notice({ searchParams }: { searchParams: PageProps<"/admin/login">["searchParams"] }) {
   const sp = await searchParams;
+  if (sp.erro === "link") {
+    return (
+      <p role="alert" className="mt-5 rounded-xl bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
+        Este link expirou ou já foi usado. Peça um novo convite ou use “Esqueci minha senha”.
+      </p>
+    );
+  }
+  if (sp.senha === "ok") {
+    return (
+      <p role="status" className="mt-5 rounded-xl bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
+        Se o e-mail estiver cadastrado, enviamos um link para redefinir a senha. Confira também o spam.
+      </p>
+    );
+  }
   if (sp.erro !== "sem-acesso") return null;
   return (
     <p role="alert" className="mt-5 rounded-xl bg-amber-400/10 px-4 py-3 text-sm text-amber-200">

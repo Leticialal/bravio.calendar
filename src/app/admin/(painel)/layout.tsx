@@ -46,11 +46,16 @@ async function UserChip() {
     <div className="rounded-2xl border border-white/10 p-3 text-sm">
       <p className="truncate font-medium">{staff.fullName}</p>
       <p className="truncate text-xs text-bravio-gray">{staff.email}</p>
-      <form action={signOut}>
-        <button type="submit" className="mt-2 text-xs font-semibold text-bravio-lilac hover:underline">
-          Sair
-        </button>
-      </form>
+      <div className="mt-2 flex gap-3">
+        <Link href="/admin/conta" className="text-xs font-semibold text-bravio-lilac hover:underline">
+          Minha conta
+        </Link>
+        <form action={signOut}>
+          <button type="submit" className="text-xs font-semibold text-bravio-lilac hover:underline">
+            Sair
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

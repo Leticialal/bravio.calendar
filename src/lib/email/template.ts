@@ -13,7 +13,15 @@ export type CalendarEmailData = {
   logoUrl: string;
   unsubscribeUrl: string | null;
   isTest?: boolean;
+  closing?: string;
+  signature?: string;
+  footerNote?: string;
+  companySite?: string | null;
 };
+
+const CLOSING = "Conte com a Bravio para simplificar sua rotina.";
+const SIGNATURE = "Equipe Bravio.";
+const FOOTER = "Você recebe este e-mail por ser cliente Bravio.";
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -32,8 +40,8 @@ export function calendarEmailText(d: CalendarEmailData) {
     "Acesse o calendário completo e fique atento aos prazos!",
     d.viewUrl,
     "",
-    "Conte com a Bravio para simplificar sua rotina.",
-    "Equipe Bravio.",
+    d.closing || CLOSING,
+    d.signature || SIGNATURE,
     ...(d.unsubscribeUrl ? ["", `Não quer mais receber estes e-mails? ${d.unsubscribeUrl}`] : []),
   ].join("\n");
 }
@@ -80,13 +88,15 @@ export function calendarEmailHtml(d: CalendarEmailData) {
         : ""
     }
     <tr><td style="padding:24px 32px 32px;color:#171329;font-size:16px;line-height:1.6;${font}">
-      <p style="margin:0">Conte com a Bravio para simplificar sua rotina.</p>
-      <p style="margin:4px 0 0;font-weight:600">Equipe Bravio.</p>
+      <p style="margin:0">${esc(d.closing || CLOSING)}</p>
+      <p style="margin:4px 0 0;font-weight:600">${esc(d.signature || SIGNATURE)}</p>
     </td></tr>
   </table>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
     <tr><td style="padding:18px 24px;color:#6b6880;font-size:12px;line-height:1.5;text-align:center;${font}">
-      Você recebe este e-mail por ser cliente Bravio.${
+      ${esc(d.footerNote || FOOTER)}${
+        d.companySite ? ` <a href="${esc(d.companySite)}" style="color:#6b6880">${esc(d.companySite.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</a>.` : ""
+      }${
         d.unsubscribeUrl ? ` <a href="${esc(d.unsubscribeUrl)}" style="color:#6b6880">Não quero mais receber estes e-mails</a>.` : ""
       }
     </td></tr>

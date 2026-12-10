@@ -34,3 +34,10 @@ export async function requireStaff() {
   };
   return { supabase, staff };
 }
+
+/** Igual a requireStaff, mas só para administradores. */
+export async function requireAdmin() {
+  const ctx = await requireStaff();
+  if (ctx.staff.role !== "admin") redirect("/admin?erro=sem-permissao");
+  return ctx;
+}

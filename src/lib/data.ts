@@ -5,6 +5,7 @@ import type { CalendarData, Obligation } from "./calendar";
 
 /** Tag usada para atualizar a área pública assim que algo é publicado no painel. */
 export const CALENDARS_TAG = "calendars";
+export const COMPANY_TAG = "company";
 
 export type Regime = { id: number; slug: string; name: string; cardTitle: string };
 
@@ -127,4 +128,18 @@ export async function getPublishedPeriods(regimeSlug: string): Promise<Period[]>
     .order("month");
   if (error) throw error;
   return (data ?? []).map((r) => ({ year: r.year, month: r.month }));
+}
+
+export type PublicCompany = { name: string; site: string | null; email: string | null; whatsapp: string | null };
+
+/** Dados públicos da Bravio (rodapé do site). */
+export async function getCompany(): Promise<PublicCompany> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(COMPANY_TAG);
+  const fallback = { name: "Bravio", site: null, email: null, whatsapp: null };
+  const client = publicClient();
+  if (!client) return fallback;
+  const { data } = await client.from("settings").select("value").eq("key", "company").maybeSingle();
+  return { ...fallback, ...((data?.value as Partial<PublicCompany>) ?? {}) };
 }

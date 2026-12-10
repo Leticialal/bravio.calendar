@@ -57,7 +57,7 @@ export async function runDispatch(budgetMs = 45_000): Promise<DispatchReport> {
     return { ...report, error: "RESEND_API_KEY não configurada: os envios ficam na fila até a chave ser adicionada." };
   }
   const resend = new Resend(key);
-  const { email: settings } = await loadSettings(db);
+  const { email: settings, company } = await loadSettings(db);
   const from = `${settings.from_name || "Bravio"} <${settings.from_address}>`;
   const base = siteUrl();
   const ctxCache = new Map<string, Ctx | null>();
@@ -138,6 +138,10 @@ export async function runDispatch(budgetMs = 45_000): Promise<DispatchReport> {
         logoUrl: `${base}/email/bravio-logo.png`,
         unsubscribeUrl,
         isTest: ctx.isTest,
+        closing: settings.closing,
+        signature: settings.signature,
+        footerNote: settings.footer_note,
+        companySite: company.site,
       };
 
       const { data: sent, error } = await resend.emails.send(
