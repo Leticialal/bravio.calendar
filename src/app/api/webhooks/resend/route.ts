@@ -13,7 +13,7 @@ const STATUS: Record<string, "delivered" | "bounced" | "complained" | "failed"> 
 };
 
 export async function POST(req: Request) {
-  const secret = process.env.RESEND_WEBHOOK_SECRET;
+  const secret = process.env.RESEND_WEBHOOK_SECRET?.trim();
   const db = serviceClient();
   if (!secret || !db) return new Response("Webhook não configurado", { status: 503 });
 
@@ -23,9 +23,10 @@ export async function POST(req: Request) {
     event = new Resend(process.env.RESEND_API_KEY ?? "re_unused").webhooks.verify({
       payload,
       headers: {
-        id: req.headers.get("svix-id") ?? "",
-        timestamp: req.headers.get("svix-timestamp") ?? "",
-        signature: req.headers.get("svix-signature") ?? "",
+        // O Resend assina pelo padrão Svix / Standard Webhooks: aceita os dois nomes de cabeçalho
+        id: req.headers.get("svix-id") ?? req.headers.get("webhook-id") ?? "",
+        timestamp: req.headers.get("svix-timestamp") ?? req.headers.get("webhook-timestamp") ?? "",
+        signature: req.headers.get("svix-signature") ?? req.headers.get("webhook-signature") ?? "",
       },
       webhookSecret: secret,
     }) as typeof event;
