@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { MonthCalendarCard } from "@/components/calendar/MonthCalendarCard";
 import { Filters, type FilterValues } from "@/components/public/Filters";
+import { MonthStepper } from "@/components/public/MonthStepper";
 import { ResultCard } from "@/components/public/ResultCard";
 import { EmptyState, LoadingBlock, UnavailableState } from "@/components/public/States";
 import { YearGrid } from "@/components/public/YearGrid";
@@ -114,17 +115,21 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/">["sea
             pdfHref={calendar.hasFile ? pdfHref(regime.slug, year, month) : undefined}
             jpgHref={calendar.hasImage ? jpgHref(regime.slug, year, month) : undefined}
           />
-          <section className="mt-10">
+          <MonthStepper regime={regime.slug} year={year} month={month} />
+          <section className="mt-4">
             <MonthCalendarCard calendar={calendar} className="animate-fade-up" />
           </section>
         </>
       ) : (
-        <div className="mt-6">
+        <div>
+          <MonthStepper regime={regime.slug} year={year} month={month} />
+          <div className="mt-4">
           <EmptyState
             title={`O calendário de ${periodLabel(year, month)} ainda está a caminho`}
             text={`Nossa equipe está preparando as datas do ${regime.name} para esse período. Enquanto isso, consulte outro mês ou o calendário anual.`}
             action={latestAction}
           />
+          </div>
         </div>
       )}
     </>

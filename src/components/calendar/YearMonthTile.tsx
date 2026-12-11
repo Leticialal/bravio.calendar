@@ -20,6 +20,8 @@ export function YearMonthTile({ year, month, obligations, href }: Props) {
   const published = obligations !== null;
   const byDay = obligationsByDay(obligations ?? []);
   const weeks = buildMonthGrid(year, month);
+  // Conta cada imposto: um mesmo dia pode ter mais de um vencimento
+  const count = obligations?.length ?? 0;
 
   const body = (
     <>
@@ -27,7 +29,7 @@ export function YearMonthTile({ year, month, obligations, href }: Props) {
         <h3 className="text-base font-semibold text-white">{monthName(month)}</h3>
         <span className="text-xs text-bravio-gray">
           {published
-            ? `${byDay.size} ${byDay.size === 1 ? "vencimento" : "vencimentos"}`
+            ? `${count} ${count === 1 ? "vencimento" : "vencimentos"}`
             : "Em breve"}
         </span>
       </div>
