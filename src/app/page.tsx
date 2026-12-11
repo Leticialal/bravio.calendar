@@ -6,7 +6,7 @@ import { EmptyState, LoadingBlock, UnavailableState } from "@/components/public/
 import { YearGrid } from "@/components/public/YearGrid";
 import { PageShell } from "@/components/site/SiteChrome";
 import { getCalendar, getPublishedPeriods, getRegimes, getYear } from "@/lib/data";
-import { formatDateBR, jpgHref, monthHref, parseIntIn, pdfHref, periodLabel, todayInBrazil, yearHref } from "@/lib/routes";
+import { formatDateBR, jpgHref, monthHref, parseIntIn, pdfHref, periodLabel, todayInBrazil } from "@/lib/routes";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -80,8 +80,6 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/">["sea
               badge={`${calendars.length} de 12 meses publicados`}
               title={regime.name}
               subtitle={`Ano completo de ${year}`}
-              viewHref={yearHref(regime.slug, year)}
-              viewLabel="Visualizar calendário anual"
             />
             <section className="mt-10">
               <YearGrid regime={regime.slug} year={year} calendars={calendars} />
@@ -113,8 +111,6 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/">["sea
             meta={`Atualizado em ${formatDateBR(calendar.updatedAt)}`}
             title={regime.name}
             subtitle={periodLabel(year, month)}
-            viewHref={monthHref(regime.slug, year, month)}
-            viewLabel="Visualizar calendário"
             pdfHref={calendar.hasFile ? pdfHref(regime.slug, year, month) : undefined}
             jpgHref={calendar.hasImage ? jpgHref(regime.slug, year, month) : undefined}
           />
