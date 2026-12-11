@@ -12,16 +12,12 @@ export function MonthStepper({ regime, year, month }: { regime: string; year: nu
 
   return (
     <nav className="mt-8 flex items-center justify-between gap-3" aria-label="Navegar entre os meses">
-      <Link href={href(regime, prev.y, prev.m)} scroll={false} className="group flex items-center gap-3 text-sm text-white/70 hover:text-white">
-        <span className={arrow} aria-hidden>‹</span>
-        <span className="hidden sm:inline">{periodLabel(prev.y, prev.m)}</span>
-        <span className="sr-only sm:hidden">Mês anterior</span>
+      <Link href={href(regime, prev.y, prev.m)} scroll={false} aria-label={`Mês anterior: ${periodLabel(prev.y, prev.m)}`} className={arrow}>
+        ‹
       </Link>
       <span className="text-center text-base font-semibold">{periodLabel(year, month)}</span>
-      <Link href={href(regime, next.y, next.m)} scroll={false} className="group flex items-center gap-3 text-sm text-white/70 hover:text-white">
-        <span className="hidden sm:inline">{periodLabel(next.y, next.m)}</span>
-        <span className="sr-only sm:hidden">Próximo mês</span>
-        <span className={arrow} aria-hidden>›</span>
+      <Link href={href(regime, next.y, next.m)} scroll={false} aria-label={`Próximo mês: ${periodLabel(next.y, next.m)}`} className={arrow}>
+        ›
       </Link>
     </nav>
   );
