@@ -63,11 +63,9 @@ export async function saveCalendar(input: SaveInput): Promise<SaveResult> {
       existingId: existing.id,
     };
   }
-  if (!existing && !d.upload) return { ok: false, error: "Envie o arquivo oficial do calendário (PDF ou imagem)." };
 
   // 1. Cria ou atualiza o calendário
   let calendarId = existing?.id;
-  let versionId = existing?.current_version_id ?? null;
   const fields = { title: d.title || null, description: d.description || null };
 
   if (!calendarId) {
@@ -149,7 +147,6 @@ export async function saveCalendar(input: SaveInput): Promise<SaveResult> {
       .single();
     if (vErr || !version) return { ok: false, error: "Não foi possível registrar a nova versão do arquivo." };
 
-    versionId = version.id;
     await supabase.from("calendars").update({ current_version_id: version.id }).eq("id", calendarId);
     await audit(supabase, staff.id, calendarId, existing ? "file_replaced" : "file_uploaded", {
       version: version.version_number,
@@ -167,7 +164,6 @@ export async function saveCalendar(input: SaveInput): Promise<SaveResult> {
   // 4. Publicação
   let published = existing?.status === "published";
   if (d.publish) {
-    if (!versionId) return { ok: false, error: "Envie o arquivo oficial antes de publicar." };
     if (d.obligations.length === 0) return { ok: false, error: "Informe ao menos um vencimento antes de publicar." };
     const { error } = await supabase
       .from("calendars")
@@ -197,7 +193,6 @@ export async function setCalendarStatus(id: string, publish: boolean): Promise<{
   if (!cal) return { ok: false, error: "Calendário não encontrado." };
 
   if (publish) {
-    if (!cal.current_version_id) return { ok: false, error: "Envie o arquivo oficial antes de publicar." };
     const count = (cal.calendar_obligations as unknown as { count: number }[])[0]?.count ?? 0;
     if (count === 0) return { ok: false, error: "Informe ao menos um vencimento antes de publicar." };
   }

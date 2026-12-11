@@ -99,13 +99,11 @@ export function CalendarForm({ regimes, periods, years, defaults, initial, known
 
   function validate(publish: boolean): string | null {
     if (duplicate) return "Já existe um calendário para esse período.";
-    if (!editing && !file) return "Envie o arquivo oficial do calendário.";
     for (const [i, r] of filled.entries()) {
       if (!r.dueDate || !r.name.trim()) return `Vencimento ${i + 1}: preencha a data e o nome.`;
       if (!r.dueDate.startsWith(`${year}-${pad(month)}-`)) return `Vencimento ${i + 1}: a data precisa ser de ${MONTHS_PT[month - 1]} de ${year}.`;
     }
     if (publish && filled.length === 0) return "Informe ao menos um vencimento antes de publicar.";
-    if (publish && !file && !initial?.currentFile) return "Envie o arquivo oficial antes de publicar.";
     return null;
   }
 
@@ -221,7 +219,7 @@ export function CalendarForm({ regimes, periods, years, defaults, initial, known
             </p>
           )}
           {editing && !initial?.currentFile && !file && (
-            <p className="mb-3 text-sm text-amber-200">Este calendário ainda não tem arquivo oficial.</p>
+            <p className="mb-3 text-sm text-amber-200">Este calendário ainda não tem arte. Ele pode ser publicado assim; o site mostra os vencimentos e os botões de download aparecem quando a arte for enviada.</p>
           )}
           <label
             htmlFor={`${ids}-file`}

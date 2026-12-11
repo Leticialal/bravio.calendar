@@ -19,7 +19,7 @@ export default async function NovoCalendarioPage() {
     <>
       <PageHeader
         title="Novo calendário"
-        text="Envie o arquivo oficial, informe os vencimentos e publique. A área pública é atualizada na hora."
+        text="Informe os vencimentos e publique. A arte (PDF ou imagem) pode ir junto ou ser enviada depois. A área pública é atualizada na hora."
       />
       <CalendarForm
         knownNames={knownNames}
