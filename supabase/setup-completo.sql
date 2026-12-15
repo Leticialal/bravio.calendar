@@ -934,3 +934,10 @@ drop policy if exists "equipe gerencia lembretes" on whatsapp_reminders;
 create policy "equipe gerencia lembretes" on whatsapp_reminders for all using (is_staff()) with check (is_staff());
 grant select, insert, update, delete on whatsapp_reminders to authenticated;
 grant all on whatsapp_reminders to service_role;
+
+
+-- ===== 20261215000000_tipo_aviso.sql =====
+-- Tipo de aviso: texto que aparece na arte padrão e no e-mail ("Aviso de vencimento", "Comunicado"…)
+alter table notices add column if not exists label text;
+alter table notices drop constraint if exists notices_label_length;
+alter table notices add constraint notices_label_length check (label is null or char_length(label) between 1 and 40);

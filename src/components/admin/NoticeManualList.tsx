@@ -8,6 +8,7 @@ import { noticeWhatsAppText } from "@/lib/whatsapp-manual";
 export type ManualNotice = {
   id: string;
   title: string;
+  label?: string | null;
   message: string;
   due_date: string | null;
   audience: string;
@@ -43,7 +44,7 @@ export async function NoticeManualList({ supabase, n }: { supabase: SupabaseClie
         name: c.name,
         company: c.company,
         phone: c.phone,
-        text: noticeWhatsAppText({ name: c.name, title: n.title, due, message: n.message, url, signature: email.signature }),
+        text: noticeWhatsAppText({ name: c.name, title: n.title, label: n.label, due, message: n.message, url, signature: email.signature }),
         sentAt: sends.get(c.id)?.sentAt ?? null,
         sentBy: sends.get(c.id)?.by ?? null,
       }))}

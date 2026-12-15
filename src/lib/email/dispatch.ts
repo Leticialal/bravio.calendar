@@ -220,12 +220,12 @@ async function runNotices(
 
   const base = siteUrl();
   const wa = await loadWhatsApp(db);
-  const cache = new Map<string, { title: string; message: string; due: string | null; isTest: boolean } | null>();
+  const cache = new Map<string, { title: string; label: string | null; message: string; due: string | null; isTest: boolean } | null>();
   const notice = async (id: string) => {
     if (cache.has(id)) return cache.get(id)!;
-    const { data } = await db.from("notices").select("title, message, due_date, audience").eq("id", id).maybeSingle();
+    const { data } = await db.from("notices").select("title, label, message, due_date, audience").eq("id", id).maybeSingle();
     const v = data
-      ? { title: data.title, message: data.message, due: data.due_date ? data.due_date.split("-").reverse().join("/") : null, isTest: data.audience === "test" }
+      ? { title: data.title, label: data.label, message: data.message, due: data.due_date ? data.due_date.split("-").reverse().join("/") : null, isTest: data.audience === "test" }
       : null;
     cache.set(id, v);
     return v;
@@ -260,6 +260,7 @@ async function runNotices(
         const data = {
           name: c?.contact_name ?? null,
           title: n!.title,
+          label: n!.label,
           message: n!.message,
           dueLabel: n!.due,
           imageUrl,

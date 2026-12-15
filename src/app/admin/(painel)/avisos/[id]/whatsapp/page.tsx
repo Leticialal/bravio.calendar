@@ -10,7 +10,7 @@ export default async function AvisoWhatsAppPage({ params }: PageProps<"/admin/av
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { supabase } = await requireStaff();
-  const { data: n } = await supabase.from("notices").select("id, title, message, due_date, audience, regime_id, list_id, status, test_whatsapps").eq("id", id).maybeSingle();
+  const { data: n } = await supabase.from("notices").select("id, title, label, message, due_date, audience, regime_id, list_id, status, test_whatsapps").eq("id", id).maybeSingle();
   if (!n) notFound();
   const due = n.due_date ? n.due_date.split("-").reverse().join("/") : null;
 

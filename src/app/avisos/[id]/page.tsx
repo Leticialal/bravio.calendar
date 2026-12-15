@@ -14,7 +14,7 @@ async function loadNotice(id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const db = serviceClient();
   if (!db) return null;
-  const { data } = await db.from("notices").select("id, title, message, due_date, status, audience").eq("id", id).maybeSingle();
+  const { data } = await db.from("notices").select("id, title, label, message, due_date, status, audience").eq("id", id).maybeSingle();
   if (!data || data.status === "draft" || data.status === "cancelled") return null;
   return data;
 }
@@ -53,7 +53,7 @@ async function Content({ params }: { params: Params }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={`/avisos/${n.id}/imagem`} alt={n.title} className="w-full" />
       <div className="p-6 md:p-8">
-        <p className="text-sm font-semibold tracking-wide text-bravio-lilac uppercase">Atenção — vencimento</p>
+        <p className="text-sm font-semibold tracking-wide text-bravio-lilac uppercase">{n.label || "Aviso de vencimento"}</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">{n.title}</h1>
         {due && <p className="mt-3 inline-block rounded-xl bg-bravio-violet px-4 py-2 text-lg font-bold">{due}</p>}
         <p className="mt-5 leading-relaxed whitespace-pre-line text-white/80">{n.message}</p>

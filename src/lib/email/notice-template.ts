@@ -1,8 +1,10 @@
-/** Modelo do e-mail de aviso de vencimento (avulso). */
+/** Modelo do e-mail de aviso avulso (vencimento, comunicado ou outro texto). */
 
 export type NoticeEmailData = {
   name: string | null;
   title: string;
+  /** Texto do tipo de aviso: "Aviso de vencimento", "Comunicado"… */
+  label?: string | null;
   message: string;
   dueLabel: string | null; // "10/12/2026"
   imageUrl: string;
@@ -17,8 +19,14 @@ export type NoticeEmailData = {
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export function noticeSubject(d: Pick<NoticeEmailData, "title" | "dueLabel" | "isTest">) {
-  return `${d.isTest ? "[TESTE] " : ""}Atenção: ${d.title}${d.dueLabel ? ` vence em ${d.dueLabel.slice(0, 5)}` : ""} — Bravio`;
+const isDue = (label?: string | null) => !label || /vencimento/i.test(label);
+const kindLabel = (d: Pick<NoticeEmailData, "label" | "dueLabel">) =>
+  d.label || (d.dueLabel ? "Aviso de vencimento" : "Comunicado");
+
+export function noticeSubject(d: Pick<NoticeEmailData, "title" | "dueLabel" | "isTest" | "label">) {
+  const pre = d.isTest ? "[TESTE] " : "";
+  if (isDue(d.label)) return `${pre}Atenção: ${d.title}${d.dueLabel ? ` vence em ${d.dueLabel.slice(0, 5)}` : ""} — Bravio`;
+  return `${pre}${d.label}: ${d.title} — Bravio`;
 }
 
 export function noticeText(d: NoticeEmailData) {
@@ -26,7 +34,9 @@ export function noticeText(d: NoticeEmailData) {
   return [
     first ? `Olá, ${first}!` : "Olá!",
     "",
-    `Atenção: ${d.title}${d.dueLabel ? ` — vencimento em ${d.dueLabel}` : ""}.`,
+    isDue(d.label)
+      ? `Atenção: ${d.title}${d.dueLabel ? ` — vencimento em ${d.dueLabel}` : ""}.`
+      : `${d.label}: ${d.title}${d.dueLabel ? ` — data: ${d.dueLabel}` : ""}.`,
     "",
     d.message,
     "",
@@ -55,7 +65,7 @@ export function noticeHtml(d: NoticeEmailData) {
   ${d.isTest ? `<tr><td style="background:#fde68a;color:#78350f;padding:10px 24px;font-size:13px;${font}">E-mail de teste — os clientes não receberam esta mensagem.</td></tr>` : ""}
   <tr><td style="padding:0"><img src="${esc(d.imageUrl)}" width="600" alt="${esc(d.title)}" style="display:block;width:100%;max-width:600px;height:auto;border:0"></td></tr>
   <tr><td style="padding:28px 32px 8px;color:#171329;${font}">
-    <p style="margin:0;color:#7137C8;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">Atenção — vencimento</p>
+    <p style="margin:0;color:#7137C8;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">${esc(kindLabel(d))}</p>
     <h1 style="margin:6px 0 0;font-size:24px;line-height:1.25;font-weight:600">${esc(d.title)}</h1>
     ${d.dueLabel ? `<p style="margin:12px 0 0"><span style="display:inline-block;background:#171329;color:#fff;border-radius:10px;padding:8px 14px;font-size:18px;font-weight:700">${esc(d.dueLabel)}</span></p>` : ""}
   </td></tr>

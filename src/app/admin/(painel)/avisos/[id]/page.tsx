@@ -18,7 +18,7 @@ export default async function AvisoPage({ params, searchParams }: PageProps<"/ad
   const [{ data: n }, { data: deliveries }] = await Promise.all([
     supabase
       .from("notices")
-      .select("id, title, message, due_date, send_at, channels, manual_whatsapp, audience, test_whatsapps, regime_id, list_id, status, image_path, tax_regimes(name), client_lists(name), notice_targets(count)")
+      .select("id, title, label, message, due_date, send_at, channels, manual_whatsapp, audience, test_whatsapps, regime_id, list_id, status, image_path, tax_regimes(name), client_lists(name), notice_targets(count)")
       .eq("id", id)
       .maybeSingle(),
     supabase
@@ -53,6 +53,7 @@ export default async function AvisoPage({ params, searchParams }: PageProps<"/ad
       <PageHeader
         title={n.title}
         text={[
+          n.label || "Aviso de vencimento",
           n.due_date ? `vence ${n.due_date.split("-").reverse().join("/")}` : null,
           `envio ${dateTimeBR(n.send_at)}`,
           [...n.channels.map((c: string) => (c === "email" ? "e-mail" : "WhatsApp")), ...(n.manual_whatsapp ? ["WhatsApp manual"] : [])].join(" + "),

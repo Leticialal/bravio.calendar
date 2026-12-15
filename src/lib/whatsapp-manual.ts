@@ -6,10 +6,12 @@ export function waLink(phoneDigits: string, text: string) {
 
 const first = (name: string | null) => (name ? name.trim().split(/\s+/)[0] : null);
 
-export function noticeWhatsAppText(p: { name: string | null; title: string; due: string | null; message: string; url: string; signature: string }) {
+export function noticeWhatsAppText(p: { name: string | null; title: string; label?: string | null; due: string | null; message: string; url: string; signature: string }) {
   const hi = first(p.name) ? `Olá, ${first(p.name)}!` : "Olá!";
   return [
-    `${hi} Atenção: *${p.title}*${p.due ? ` vence em *${p.due}*` : ""}.`,
+    !p.label || /vencimento/i.test(p.label)
+      ? `${hi} Atenção: *${p.title}*${p.due ? ` vence em *${p.due}*` : ""}.`
+      : `${hi} ${p.label}: *${p.title}*${p.due ? ` (${p.due})` : ""}.`,
     "",
     p.message.trim(),
     "",

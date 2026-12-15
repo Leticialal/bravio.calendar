@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
 import { createNotice } from "@/app/admin/(painel)/avisos/actions";
 import { browserClient } from "@/lib/supabase/browser";
 import { ClientPicker, type PickerClient } from "./ClientPicker";
@@ -32,6 +32,10 @@ export function NoticeForm({
   regimeCounts: Record<number, number>;
 }) {
   const router = useRouter();
+  const [kind, setKind] = useState<"vencimento" | "comunicado" | "outro">("vencimento");
+  const [customLabel, setCustomLabel] = useState("");
+  const label = kind === "vencimento" ? "Aviso de vencimento" : kind === "comunicado" ? "Comunicado" : customLabel.trim() || "Comunicado";
+  const artLabel = useDeferredValue(label);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState(DEFAULT_MESSAGE);
   const [dueDate, setDueDate] = useState("");
@@ -112,6 +116,7 @@ export function NoticeForm({
       }
       const r = await createNotice({
         title,
+        label,
         message,
         dueDate,
         sendLocal,
@@ -166,9 +171,32 @@ export function NoticeForm({
 
         <fieldset className="space-y-3">
           <legend className="mb-2 text-sm font-semibold text-bravio-lilac">1. Conteúdo</legend>
+          <div>
+            <span className="text-sm text-bravio-gray">Tipo de aviso (texto que aparece na arte e no e-mail)</span>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {([["vencimento", "Aviso de vencimento"], ["comunicado", "Comunicado"], ["outro", "Outro texto"]] as const).map(([k, l]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => {
+                    setKind(k);
+                    // A mensagem padrão fala de prazo: só faz sentido no aviso de vencimento
+                    if (k !== "vencimento" && message === DEFAULT_MESSAGE) setMessage("");
+                    if (k === "vencimento" && !message.trim()) setMessage(DEFAULT_MESSAGE);
+                  }}
+                  className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${kind === k ? "border-bravio-violet bg-bravio-violet/20" : "border-white/10 hover:border-white/30"}`}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+            {kind === "outro" && (
+              <input className={input} value={customLabel} maxLength={40} onChange={(e) => setCustomLabel(e.target.value)} placeholder="Ex.: Recesso de fim de ano" />
+            )}
+          </div>
           <label className="block">
-            <span className="text-sm text-bravio-gray">Título (obrigação)</span>
-            <input className={input} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: FEEF / FAIN" />
+            <span className="text-sm text-bravio-gray">{kind === "vencimento" ? "Título (obrigação)" : "Título"}</span>
+            <input className={input} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder={kind === "vencimento" ? "Ex.: FEEF / FAIN" : "Ex.: Horário de atendimento no feriado"} />
           </label>
           <label className="block">
             <span className="text-sm text-bravio-gray">Mensagem</span>
@@ -176,7 +204,7 @@ export function NoticeForm({
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label>
-              <span className="text-sm text-bravio-gray">Data do vencimento</span>
+              <span className="text-sm text-bravio-gray">Data do vencimento{kind === "vencimento" ? "" : " (opcional)"}</span>
               <input className={input} type="date" value={dueDate} onChange={(e) => { setDueDate(e.target.value); if (!sendLocal && e.target.value) setSendLocal(`${e.target.value}T08:00`); }} />
             </label>
             <label>
@@ -193,7 +221,7 @@ export function NoticeForm({
             )}
             <span>
               <span className="block font-medium">{file ? file.name : "Arte do aviso (opcional)"}</span>
-              <span className="block text-xs text-bravio-gray">{file ? "Clique para trocar a arte." : "PNG ou JPG. Sem arte, usamos a imagem padrão da Bravio."}</span>
+              <span className="block text-xs text-bravio-gray">{file ? "Clique para trocar a arte." : `PNG ou JPG. Sem arte, usamos a imagem padrão da Bravio com o texto “${label}”.`}</span>
             </span>
             <input type="file" accept="image/png,image/jpeg" className="sr-only" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
@@ -302,9 +330,9 @@ export function NoticeForm({
         <p className="text-sm font-semibold text-bravio-lilac">Prévia</p>
         <div className="overflow-hidden rounded-2xl border border-white/10 bg-white text-bravio-night">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={fileUrl ?? "/avisos/aviso-padrao.jpg"} alt="" className="w-full" />
+          <img src={fileUrl ?? `/admin/avisos-arte?texto=${encodeURIComponent(artLabel)}`} alt="" className="aspect-[16/9] w-full bg-bravio-night object-cover" />
           <div className="p-4">
-            <p className="text-xs font-bold tracking-wider text-bravio-violet uppercase">Atenção — vencimento</p>
+            <p className="text-xs font-bold tracking-wider text-bravio-violet uppercase">{label}</p>
             <p className="mt-1 text-lg font-semibold">{title || "Título do aviso"}</p>
             {dueDate && <p className="mt-2 inline-block rounded-lg bg-bravio-night px-3 py-1 font-bold text-white">{br(dueDate)}</p>}
             <p className="mt-3 text-sm whitespace-pre-line">{message}</p>

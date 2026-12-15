@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { requireAdmin, requireStaff } from "@/lib/auth";
+import { cleanLabel } from "@/lib/notice-art";
 import { clearReminder, setReminder } from "@/lib/reminders";
 import { EMAIL_RE, normalizeWhatsapp } from "@/lib/clients";
 import { brasiliaToIso } from "@/lib/email/config";
@@ -16,6 +17,7 @@ type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const NoticeSchema = z.object({
   title: z.string().trim().min(2, "Informe o título do aviso.").max(120),
   message: z.string().trim().min(2, "Escreva a mensagem do aviso.").max(900),
+  label: z.string().max(40).optional(),
   dueDate: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
   sendLocal: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Informe a data e o horário do envio."),
   channels: z.array(z.enum(["email", "whatsapp"])),
@@ -85,6 +87,7 @@ export async function createNotice(input: NoticeInput): Promise<Result<{ id: str
       title: d.title,
       message: d.message,
       due_date: d.dueDate || null,
+      label: cleanLabel(d.label),
       send_at: sendAt,
       channels: d.channels,
       manual_whatsapp: manual,
