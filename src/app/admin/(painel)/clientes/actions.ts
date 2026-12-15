@@ -178,3 +178,15 @@ export async function importClients(input: ImportInput): Promise<ImportResult> {
 
   return { ok: true, inserted, updated, skipped: totalSkipped };
 }
+
+/** Exclui o cliente de vez. O histórico de envios fica, sem o vínculo com o cliente. */
+export async function deleteClient(id: string): Promise<{ ok: boolean; error?: string }> {
+  const { supabase, staff } = await requireStaff();
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Cliente inválido." };
+  const { data: c } = await supabase.from("clients").select("contact_name, company_name, email").eq("id", id).maybeSingle();
+  if (!c) return { ok: false, error: "Cliente não encontrado." };
+  const { error } = await supabase.from("clients").delete().eq("id", id);
+  if (error) return { ok: false, error: "Não foi possível excluir o cliente." };
+  await supabase.from("audit_log").insert({ entity: "client", entity_id: id, action: "deleted", actor: staff.id, data: { name: c.contact_name, company: c.company_name } });
+  return { ok: true };
+}

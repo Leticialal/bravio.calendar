@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ClientStatusToggle } from "@/components/admin/ClientStatusToggle";
+import { DeleteButton } from "@/components/admin/DeleteButton";
 import { ButtonLink, PageHeader, Panel } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/auth";
 import { formatWhatsapp } from "@/lib/clients";
@@ -175,6 +176,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
                     Editar
                   </Link>
                   <ClientStatusToggle id={c.id} active={c.status === "active"} />
+                  <DeleteButton kind="client" id={c.id} name={c.company_name ? `${c.contact_name} (${c.company_name})` : c.contact_name} />
                 </div>
               </li>
             ))}

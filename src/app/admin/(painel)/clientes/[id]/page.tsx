@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ClientForm } from "@/components/admin/ClientForm";
+import { DeleteButton } from "@/components/admin/DeleteButton";
 import { Notice, PageHeader, Panel } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/auth";
 import { adminRegimes } from "@/lib/admin-data";
@@ -54,7 +55,16 @@ export default async function ClientePage({ params, searchParams }: PageProps<"/
           ‹ Clientes
         </Link>
       </p>
-      <PageHeader title={c.contact_name} text={[c.company_name, c.email, formatWhatsapp(c.whatsapp)].filter(Boolean).join(" · ")} />
+      <PageHeader
+        title={c.contact_name}
+        text={[c.company_name, c.email, formatWhatsapp(c.whatsapp)].filter(Boolean).join(" · ")}
+        action={
+          <span className="flex items-center gap-2 text-sm text-bravio-gray">
+            Excluir cliente
+            <DeleteButton kind="client" id={c.id} name={c.company_name ? `${c.contact_name} (${c.company_name})` : c.contact_name} redirectTo="/admin/clientes" />
+          </span>
+        }
+      />
       {sp.ok && <Notice>Cliente salvo.</Notice>}
       {c.unsubscribed_at && (
         <Notice tone="warn">Este cliente pediu para não receber mais os e-mails em {dt(c.unsubscribed_at)}. Ele não entra nos envios automáticos.</Notice>
