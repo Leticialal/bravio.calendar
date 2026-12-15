@@ -72,10 +72,13 @@ export async function getRegimes(): Promise<Regime[]> {
   cacheTag(CALENDARS_TAG);
   const { data, error } = await db()
     .from("tax_regimes")
-    .select("id, slug, name, card_title")
+    .select("id, slug, name, card_title, calendars!inner(id)")
     .eq("active", true)
+    .eq("calendars.status", "published")
+    .limit(1, { referencedTable: "calendars" })
     .order("sort_order");
   if (error) throw error;
+  // Só aparecem no site os regimes que já têm calendário publicado (ex.: MEI aparece quando houver o primeiro)
   return (data ?? []).map((r) => ({ id: r.id, slug: r.slug, name: r.name, cardTitle: r.card_title }));
 }
 

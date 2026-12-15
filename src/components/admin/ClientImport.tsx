@@ -6,7 +6,7 @@ import { useState } from "react";
 import { importClients } from "@/app/admin/(painel)/clientes/actions";
 import { formatWhatsapp, readImport, TEMPLATE_CSV, type ParsedImport } from "@/lib/clients";
 
-const REGIME_PT = { "simples-nacional": "Simples Nacional", "lucro-real-presumido": "Lucro Real e Presumido" } as const;
+const REGIME_PT = { "simples-nacional": "Simples Nacional", "lucro-real-presumido": "Lucro Real e Presumido", mei: "MEI" } as const;
 
 export function ClientImport() {
   const router = useRouter();

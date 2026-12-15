@@ -43,7 +43,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
         .eq("group_id", g.id)
         .eq("clients.status", "active");
       const reg = g.tax_regimes as unknown as { slug: string; name: string };
-      return { slug: reg.slug, name: g.name, count: count ?? 0 };
+      return { slug: reg.slug, name: g.name, regimeName: reg.name, count: count ?? 0 };
     }),
   );
 
@@ -93,7 +93,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
         }
       />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {segments.map((s) => (
           <Link
             key={s.slug}
@@ -122,7 +122,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
 
       <div className="mb-5 flex flex-wrap gap-2">
         {chip("Todos os regimes", href({ regime: "", pagina: "" }), !regime)}
-        {segments.map((s) => chip(s.slug === "simples-nacional" ? "Simples Nacional" : "Lucro Real e Presumido", href({ regime: s.slug, pagina: "" }), regime === s.slug))}
+        {segments.map((s) => chip(s.regimeName, href({ regime: s.slug, pagina: "" }), regime === s.slug))}
         <span className="mx-1 hidden w-px bg-white/10 sm:block" />
         {chip("Ativos", href({ status: "", pagina: "" }), status === "active")}
         {chip("Inativos", href({ status: "inactive", pagina: "" }), status === "inactive")}

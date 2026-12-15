@@ -3,7 +3,7 @@
  * Sem dependências de servidor: roda nos dois lados.
  */
 
-export const REGIME_SLUGS = ["simples-nacional", "lucro-real-presumido"] as const;
+export const REGIME_SLUGS = ["simples-nacional", "lucro-real-presumido", "mei"] as const;
 export type RegimeSlug = (typeof REGIME_SLUGS)[number];
 
 const strip = (s: string) =>
@@ -15,16 +15,23 @@ const strip = (s: string) =>
 
 /**
  * Interpreta o regime escrito na planilha. Aceita variações:
- * "Simples", "Simples Nacional", "SN", "Lucro Real", "Lucro Presumido", "Lucro Real e Presumido", "LP", "LR"...
- * Vários regimes na mesma célula também funcionam ("Simples, Lucro Presumido").
+ * "Simples", "Simples Nacional", "SN", "Lucro Real", "Lucro Presumido", "Lucro Real e Presumido", "LP", "LR",
+ * "MEI", "SIMEI", "Microempreendedor Individual"...
+ * Vários regimes na mesma célula também funcionam, separados por vírgula, ";" ou "/" ("Simples, Lucro Presumido").
+ * Um trecho que fala em MEI conta só como MEI (mesmo que diga "MEI - Simples").
  */
 export function parseRegimes(value: string): RegimeSlug[] {
   const v = strip(value);
   if (!v) return [];
   const out = new Set<RegimeSlug>();
-  const tokens = v.split(/[^a-z]+/).filter(Boolean);
-  if (v.includes("simples") || tokens.includes("sn")) out.add("simples-nacional");
-  if (/lucro|presumido|\breal\b/.test(v) || tokens.includes("lp") || tokens.includes("lr")) out.add("lucro-real-presumido");
+  for (const part of v.split(/[,;/|]+/)) {
+    const tokens = part.split(/[^a-z]+/).filter(Boolean);
+    if (tokens.includes("mei") || tokens.includes("simei") || part.includes("microempreendedor")) out.add("mei");
+    else {
+      if (part.includes("simples") || tokens.includes("sn")) out.add("simples-nacional");
+      if (/lucro|presumido|\breal\b/.test(part) || tokens.includes("lp") || tokens.includes("lr")) out.add("lucro-real-presumido");
+    }
+  }
   return [...out];
 }
 
