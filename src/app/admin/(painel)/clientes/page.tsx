@@ -17,6 +17,7 @@ type Row = {
   whatsapp: string | null;
   status: "active" | "inactive";
   unsubscribed_at: string | null;
+  source: string;
   client_group_members: { distribution_groups: { tax_regimes: { slug: string; name: string } } }[];
 };
 
@@ -28,6 +29,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
   const regime = typeof sp.regime === "string" ? sp.regime : "";
   const status = sp.status === "inactive" ? "inactive" : sp.status === "todos" ? "" : "active";
   const page = Math.max(1, Number(sp.pagina) || 1);
+  const origem = sp.origem === "site" ? "site" : "";
 
   const { data: groups } = await supabase
     .from("distribution_groups")
@@ -52,10 +54,11 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
     : "client_group_members(distribution_groups(tax_regimes(slug, name)))";
   let query = supabase
     .from("clients")
-    .select(`id, contact_name, company_name, email, whatsapp, status, unsubscribed_at, ${embed}`, { count: "exact" })
+    .select(`id, contact_name, company_name, email, whatsapp, status, unsubscribed_at, source, ${embed}`, { count: "exact" })
     .order("contact_name")
     .range((page - 1) * PAGE, page * PAGE - 1);
   if (status) query = query.eq("status", status);
+  if (origem) query = query.eq("source", origem);
   if (regime) query = query.eq("client_group_members.distribution_groups.tax_regimes.slug", regime);
   if (q) query = query.or(`contact_name.ilike.%${q}%,company_name.ilike.%${q}%,email.ilike.%${q}%`);
   const { data, count } = await query;
@@ -64,7 +67,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
 
   const href = (p: Record<string, string | number>) => {
     const qs = new URLSearchParams();
-    const all = { q, regime, status: sp.status ?? "", pagina: "", ...p };
+    const all = { q, regime, origem, status: sp.status ?? "", pagina: "", ...p };
     Object.entries(all).forEach(([k, val]) => val !== "" && val !== undefined && qs.set(k, String(val)));
     return `/admin/clientes${qs.size ? `?${qs}` : ""}`;
   };
@@ -127,6 +130,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
         {chip("Ativos", href({ status: "", pagina: "" }), status === "active")}
         {chip("Inativos", href({ status: "inactive", pagina: "" }), status === "inactive")}
         {chip("Todos", href({ status: "todos", pagina: "" }), status === "")}
+        {chip("Cadastros do site", href({ origem: origem ? "" : "site", pagina: "" }), origem === "site")}
       </div>
 
       <Panel className="p-0 md:p-0">
@@ -156,6 +160,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
                   <Link href={`/admin/clientes/${c.id}`} className="font-semibold hover:text-bravio-lilac">
                     {c.contact_name}
                   </Link>
+                  {c.source === "site" && <span className="ml-2 rounded-full bg-bravio-violet/25 px-2 py-0.5 text-xs text-bravio-lilac">Site</span>}
                   <p className="text-sm text-white/60">{c.company_name ?? "—"}</p>
                 </div>
                 <div className="min-w-56 flex-1 text-sm">

@@ -3,10 +3,11 @@ import { MonthCalendarCard } from "@/components/calendar/MonthCalendarCard";
 import { Filters, type FilterValues } from "@/components/public/Filters";
 import { MonthStepper } from "@/components/public/MonthStepper";
 import { ResultCard } from "@/components/public/ResultCard";
+import { SignupForm } from "@/components/public/SignupForm";
 import { EmptyState, LoadingBlock, UnavailableState } from "@/components/public/States";
 import { YearGrid } from "@/components/public/YearGrid";
 import { PageShell } from "@/components/site/SiteChrome";
-import { getCalendar, getPublishedPeriods, getRegimes, getYear } from "@/lib/data";
+import { getCalendar, getPublishedPeriods, getRegimes, getSignupRegimes, getYear } from "@/lib/data";
 import { formatDateBR, jpgHref, monthHref, parseIntIn, pdfHref, periodLabel, todayInBrazil } from "@/lib/routes";
 
 export default function Home({ searchParams }: PageProps<"/">) {
@@ -28,8 +29,17 @@ export default function Home({ searchParams }: PageProps<"/">) {
       >
         <HomeContent searchParams={searchParams} />
       </Suspense>
+      <Suspense>
+        <Signup />
+      </Suspense>
     </PageShell>
   );
+}
+
+async function Signup() {
+  const regimes = await getSignupRegimes().catch(() => []);
+  if (!regimes.length) return null;
+  return <SignupForm regimes={regimes} />;
 }
 
 async function HomeContent({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {

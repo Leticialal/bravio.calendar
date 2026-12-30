@@ -154,6 +154,10 @@ export async function importClients(input: ImportInput): Promise<ImportResult> {
     data?.forEach((c) => idByEmail.set(String(c.email).toLowerCase(), c.id));
   }
 
+  // Marca a origem só dos clientes novos (os que já existiam mantêm a deles)
+  const newIds = unique.filter((r) => !existing.has(r.email)).map((r) => idByEmail.get(r.email)).filter(Boolean) as string[];
+  for (let i = 0; i < newIds.length; i += 500) await supabase.from("clients").update({ source: "importacao" }).in("id", newIds.slice(i, i + 500));
+
   const members = unique.flatMap((r) =>
     r.regimes.map((slug) => ({ client_id: idByEmail.get(r.email)!, group_id: groups.get(slug)! })).filter((m) => m.client_id && m.group_id),
   );

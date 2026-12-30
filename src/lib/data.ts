@@ -146,3 +146,15 @@ export async function getCompany(): Promise<PublicCompany> {
   const { data } = await client.from("settings").select("value").eq("key", "company").maybeSingle();
   return { ...fallback, ...((data?.value as Partial<PublicCompany>) ?? {}) };
 }
+
+/** Regimes que o visitante pode escolher no cadastro por e-mail (todos os ativos, inclusive sem calendário publicado). */
+export async function getSignupRegimes(): Promise<{ slug: string; name: string }[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CALENDARS_TAG);
+  const client = publicClient();
+  if (!client) return [];
+  const { data, error } = await client.from("tax_regimes").select("slug, name").eq("active", true).order("sort_order");
+  if (error) throw error;
+  return data ?? [];
+}
